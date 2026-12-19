@@ -1,8 +1,10 @@
 Assalamu Alaikum dosto,
 
-Quran Majeed v3.2 update aa gaya hai. Plugin update karke open karein, pehli dafa ek dialogue box aayega jisme saari nayi cheezein likhi hongi. OK dabane ke baad wo dobara nahi aayega.
+Quran Majeed v3.2.1 update aa gaya hai. Plugin update karke open karein, pehli dafa ek dialogue box aayega jisme saari nayi cheezein likhi hongi. OK dabane ke baad wo dobara nahi aayega.
 
-Is update mein kya naya hai:
+Is update mein announcement dialogue ka masla theek kar diya gaya hai, taake update ke baad pehli dafa khulne par dialogue zaroor aaye. Social Media Support wala option hata diya gaya hai. Feedback ka option aur feedback number pehle ki tarah maujood hai.
+
+Version 3.2 ke 7 naye features bhi shamil hain:
 1. Namaz countdown - agli namaz mein kitna time baaki hai
 2. Last played resume - jahan chhoda tha wahin se shuru
 3. Favourite reciter save karna

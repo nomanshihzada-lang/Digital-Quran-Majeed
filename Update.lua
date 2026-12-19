@@ -2212,7 +2212,7 @@ prefs.edit().putInt("spotlightIndex", idx + 1).apply()
 return item
 end
 
--- ===== v3.2 additions (Namaz countdown, resume, favourite reciter,
+-- ===== v3.2.1 additions (Namaz countdown, resume, favourite reciter,
 -- WhatsApp ayah share, daily ayah notification, Urdu search) =====
 local V32 = {}
 V32.nextPrayerInfo = function(nowSec)
@@ -2299,7 +2299,7 @@ if not ayahText or ayahText == "" then
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 return
 end
-local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2"
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.1"
 local ok = pcall(function()
 local i = Intent(Intent.ACTION_SEND)
 i.setType("text/plain")
@@ -2385,10 +2385,10 @@ end
 pcall(function() V32.applyFavouriteReciter() end)
 
 -- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
-V32.currentVersion = "3.2"
+V32.currentVersion = "3.2.1"
 V32.whatsNewFallback = [[Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2 aa gaya hai. Is update mein 7 naye features hain:
+Quran Majeed ka naya version 3.2.1 aa gaya hai. Is update mein 7 naye features hain:
 
 1. Namaz Countdown - home screen par agli namaz aur baaki waqt.
 2. Last Played Resume - Continue Listening button se wahin se shuru jahan chhoda tha.
@@ -2398,8 +2398,10 @@ Quran Majeed ka naya version 3.2 aa gaya hai. Is update mein 7 naye features hai
 6. Hifz Mode - ayat chhupa kar yaad karne ki practice.
 7. Urdu Search - Surah ke Urdu naam aur Urdu lafz se search.
 
+v3.2.1 mein announcement dialogue ka masla theek kar diya gaya hai: update ke baad pehli dafa khulne par What's New dialogue zaroor aayega, OK dabane par dobara nahi aayega. Social Media Support wala option hata diya gaya hai. Feedback ka option aur number pehle ki tarah maujood hai.
+
 Jazakumullah Khairan
-Quran Majeed - Version 3.2
+Quran Majeed - Version 3.2.1
 Developed by All Technology Update]]
 V32.shouldShowWhatsNew = function(lastSeen, current)
 return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
@@ -3164,7 +3166,7 @@ end)
 end
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.2", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2"},
+{TextView, text="Quran Majeed v3.2.1", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.1"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -4738,7 +4740,6 @@ ScrollView, id="mainLayout", layout_width=-1, layout_height=-1, fillViewport=tru
 {Button, id="btnSaveFavouriteReciter", text="Save Selected Reciter as Favourite", textSize="15sp", layout_width=-1, layout_marginTop="8dp", backgroundColor="#2E7D32", textColor=-1, contentDescription="Save the reciter selected above as favourite"},
 {CheckBox, id="chkDailyAyah", text="Daily Ayah Notification (subah 7 baje)", textSize="16sp", layout_marginTop="16dp", checked=V32.dailyAyahEnabled(), textColor=textColor},
 {Button, text="💬 " .. tr("Feedback & Support"), textSize="16sp", layout_width=-1, layout_marginTop="30dp", backgroundColor="#607D8B", textColor=-1, onClick=function() safeRun("showFeedback", showFeedback) end},
-{Button, text="Social Media Support", textSize="16sp", layout_width=-1, layout_marginTop="10dp", backgroundColor="#00695C", textColor=-1, onClick=function() safeRun("showSocialMedia", showSocialMedia) end},
 {Button, text="ℹ️ " .. tr("About App"), textSize="16sp", layout_width=-1, layout_marginTop="10dp", backgroundColor=appColorStr, textColor=-1, onClick=function() safeRun("showAbout", showAbout) end},
 {LinearLayout, orientation=0, gravity="center", layout_marginTop="20dp", layout_width=-1,
 {Button, text=tr("Back"), layout_weight=1, layout_marginRight="10dp", onClick=function() safeRun("showMore", showMore) end},
@@ -4770,28 +4771,6 @@ V32.scheduleDailyAyah()
 Toast.makeText(activity, isChecked and "Daily Ayah notification ON - roz subah 7 baje ayat aayegi." or "Daily Ayah notification OFF.", 1).show()
 end})
 end
-function showSocialMedia()
-screen = "socialmedia"
-local bgColor, textColor = M.getThemeColors()
-activity.setContentView(loadlayout{
-ScrollView, layout_width=-1, layout_height=-1, fillViewport=true, backgroundColor=bgColor,
-{LinearLayout, id="mainLayout", orientation=1, padding="20dp", layout_width=-1, layout_height=-1, gravity="center_horizontal",
-{TextView, text="Social Media Support", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, layout_marginBottom="20dp", layout_marginTop="10dp", textColor=appColorStr},
-{TextView, text="Community: WhatsApp Group", textSize="12sp", textColor="#777777", layout_width=-1, layout_marginTop="10dp"},
-{Button, text="Join WhatsApp Community", textSize="14sp", layout_width=-1, layout_marginBottom="10dp", backgroundColor="#25D366", textColor=-1, onClick=function() M.openLinkAndClose("https://chat.whatsapp.com/ItdQOG8lw5E6DKsxx9iNSd") end},
-{TextView, text="Channel: Bridge Tech Welfare", textSize="12sp", textColor="#777777", layout_width=-1, layout_marginTop="10dp"},
-{Button, text="Follow WhatsApp Channel", textSize="14sp", layout_width=-1, layout_marginBottom="10dp", backgroundColor="#128C7E", textColor=-1, onClick=function() M.openLinkAndClose("https://whatsapp.com/channel/0029VbCJfWSAojYuaMuB9E1t") end},
-{TextView, text="Channel: Bridge Tech Welfare (Telegram)", textSize="12sp", textColor="#777777", layout_width=-1, layout_marginTop="10dp"},
-{Button, text="Join Telegram Channel", textSize="14sp", layout_width=-1, layout_marginBottom="10dp", backgroundColor="#0088CC", textColor=-1, onClick=function() M.openLinkAndClose("https://t.me/+NF0bOu66afYxYWM0") end},
-{TextView, text="YouTube Channel: Instructor of BTW", textSize="12sp", textColor="#777777", layout_width=-1, layout_marginTop="10dp"},
-{Button, text="Subscribe YouTube Channel", textSize="14sp", layout_width=-1, layout_marginBottom="10dp", backgroundColor="#FF0000", textColor=-1, onClick=function() M.openLinkAndClose("https://youtube.com/@instructor-of-btw?si=nXc_isZVvMV8OQoc") end},
-{TextView, text="YouTube Channel: Technology Information", textSize="12sp", textColor="#777777", layout_width=-1, layout_marginTop="10dp"},
-{Button, text="Subscribe YouTube Channel", textSize="14sp", layout_width=-1, layout_marginBottom="30dp", backgroundColor="#FF0000", textColor=-1, onClick=function() M.openLinkAndClose("https://www.youtube.com/@Technologyinformation-y4g") end},
-{Button, text=tr("Back"), layout_width=-1, backgroundColor=appColorStr, textColor=-1, onClick=function() safeRun("showSettings", showSettings) end}
-}
-})
-M.applyWallpaper(mainLayout, bgColor)
-end
 function showFeedback()
 screen = "feedback"
 local bgColor, textColor = M.getThemeColors()
@@ -4820,9 +4799,9 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2
+local infoText = [[QURAN MAJEED v3.2.1
 
-WHAT'S NEW IN v3.2:
+WHAT'S NEW IN v3.2.1:
 * Namaz countdown: home screen par agli namaz ka naam,
   us ka waqt aur baaki reh jaane wala waqt.
 * Last played resume: Continue Listening button se wahin
@@ -4839,13 +4818,18 @@ WHAT'S NEW IN v3.2:
   kar bhi search kar sakte hain.
 * Update ke baad pehli dafa khulne par What's New ka
   dialogue box aayega, OK dabane par dobara nahi aayega.
+* v3.2.1: announcement dialogue ka masla theek kar
+  diya gaya hai, update ke baad pehli dafa khulne par
+  dialogue zaroor aayega.
+* Social Media Support wala option hata diya gaya hai.
+  Feedback ka option aur number pehle ki tarah maujood hai.
 
 Quran Majeed mein Surah, Para, Ayat-ba-Ayat, Ruku aur
 Word-by-Word tilawat, mukhtalif qari aur tarjume, Hadith,
 daily duas, azan aur namaz times, digital tasbeeh,
 bookmarks, offline download aur search shamil hain.
 
-Quran Majeed - Version 3.2
+Quran Majeed - Version 3.2.1
 Developed by All Technology Update]]
 activity.setContentView(loadlayout{
 ScrollView, id="mainLayout", layout_width=-1, layout_height=-1, fillViewport=true, backgroundColor=bgColor,
@@ -4862,7 +4846,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.2 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2.1 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -4899,7 +4883,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.1 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
@@ -5899,7 +5883,6 @@ elseif screen == "rukumode" then showPlayer(currentIndex) return true
 elseif screen == "rukuplayer" then showRukuMode(currentIndex) return true
 elseif screen == "wbwmode" then wbwStopAudio() showPlayer(WBW.surahIdx) return true
 elseif screen == "surahlist" then showHome() return true
-elseif screen == "socialmedia" then showSettings() return true
 elseif screen == "fullquranlist" then showMore() return true
 elseif screen == "fullquranplayer" then showFullQuranScreen() return true
 elseif screen == "hadithlist" then showMore() return true
