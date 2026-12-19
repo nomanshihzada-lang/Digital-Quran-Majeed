@@ -1,1 +1,30 @@
-Assalamu Alaikum friends latest update a chuki hai please aap log update kar le jald se jald aur iska fayda uthaen aur jald se jald mujhe apna feedback Jarur den
+Assalamu Alaikum!
+
+Quran Majeed ka naya version 3.2 aa gaya hai. Is update mein aap ki sahulat ke liye 7 naye features shamil kiye gaye hain:
+
+1. Namaz Countdown
+Home screen par ab agli namaz ka naam, us ka waqt aur baaki reh jaane wala waqt nazar aayega.
+
+2. Last Played Resume
+Home screen par "Continue Listening" ka button diya gaya hai. Jahan aap ne tilawat chhodi thi, wahin se dobara shuru kar sakenge.
+
+3. Favourite Reciter Save
+Menu mein apne pasandeeda qari ko select karke "Save Selected Reciter as Favourite" dabayein. Agli dafa app khulne par wahi qari select milega.
+
+4. Ayat WhatsApp Share
+Ayat-ba-Ayat mode mein kisi ayat par long-press karein aur "Share on WhatsApp" choose karke ayat ka text WhatsApp par bhejein.
+
+5. Daily Ayah Notification
+Menu se "Daily Ayah Notification" ON karein. Roz subah 7 baje ek ayat notification mein milegi.
+
+6. Hifz Mode
+Ayat-ba-Ayat mode mein "Hifz Mode" ON karne se ayat ka text chhup jayega, taake aap yaad karke parhne ki practice kar saken. Ayat dekhne ke liye long-press karke "Ayat Dekhein" choose karein.
+
+7. Urdu Search
+Ab Surah ke Urdu naam aur Urdu lafz likh kar bhi search kar sakte hain.
+
+Baraye meharbani app ko update kar lein aur apna feedback zaroor dein, taake agli update aur behtar banayi ja sake.
+
+Jazakumullah Khairan
+Quran Majeed - Version 3.2
+Developed by All Technology Update

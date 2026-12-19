@@ -214,6 +214,8 @@ t = t:gsub("\217\139","") t = t:gsub("\217\140","") t = t:gsub("\217\141","")
 t = t:gsub("\217\142","") t = t:gsub("\217\143","") t = t:gsub("\217\144","")
 t = t:gsub("\217\145","") t = t:gsub("\217\146","") t = t:gsub("\217\128","")
 t = t:gsub("\217\147","") t = t:gsub("\216\140","")
+t = t:gsub("\217\138","\219\140") t = t:gsub("\217\131","\218\169")
+t = t:gsub("\216\169","\217\135") t = t:gsub("\219\129","\217\135") t = t:gsub("\216\162","\216\167") t = t:gsub("\216\165","\216\167")
 t = t:gsub("[%s%p%c]","")
 return t
 end
@@ -579,7 +581,7 @@ local lastPlayedReciter = currentReciter
 Thread(Runnable{run=function()
 local liveList = M.fetchRecitersFromAPI()
 if liveList then
-local previouslySelectedName = reciters[currentReciter] and reciters[currentReciter].name or ""
+local previouslySelectedName = (prefs.getString("favouriteReciterName", "") ~= "" and prefs.getString("favouriteReciterName", "")) or (reciters[currentReciter] and reciters[currentReciter].name or "")
 local merged = {diReciterEntry}
 for _, p in ipairs(extraPinnedReciters) do table.insert(merged, p) end
 for _, r in ipairs(M.withoutPinnedDuplicates(liveList)) do table.insert(merged, r) end
@@ -2209,6 +2211,178 @@ local item = spotlightList[(idx % #spotlightList) + 1]
 prefs.edit().putInt("spotlightIndex", idx + 1).apply()
 return item
 end
+
+-- ===== v3.2 additions (Namaz countdown, resume, favourite reciter,
+-- WhatsApp ayah share, daily ayah notification, Urdu search) =====
+local V32 = {}
+V32.nextPrayerInfo = function(nowSec)
+local times = {{"Fajr", prayerFajr}, {"Dhuhr", prayerDhuhr}, {"Asr", prayerAsr}, {"Maghrib", prayerMaghrib}, {"Isha", prayerIsha}}
+local now = nowSec or os.time()
+local t = os.date("*t", now)
+local nowMins = t.hour * 60 + t.min
+local bestName, bestClock, bestDiff = nil, nil, nil
+for _, item in ipairs(times) do
+local hh, mm = tostring(item[2] or ""):match("(%d+):(%d+)")
+if hh and mm then
+local diff = (tonumber(hh) * 60 + tonumber(mm)) - nowMins
+if diff <= 0 then diff = diff + 1440 end
+if not bestDiff or diff < bestDiff then bestName, bestClock, bestDiff = item[1], item[2], diff end
+end
+end
+if not bestName then return nil end
+return bestName, bestClock, bestDiff * 60 - t.sec
+end
+V32.countdownText = function(nowSec)
+local name, clock, diffSec = V32.nextPrayerInfo(nowSec)
+if not name then return "" end
+local h = math.floor(diffSec / 3600)
+local m = math.floor((diffSec % 3600) / 60)
+local left = (h > 0) and (h .. " ghante " .. m .. " minute") or (m .. " minute")
+return "Agli Namaz: " .. name .. " (" .. to12Hour(clock) .. ") - " .. left .. " baaki"
+end
+V32.homeTickToken = 0
+V32.startHomeCountdown = function()
+V32.homeTickToken = V32.homeTickToken + 1
+local token = V32.homeTickToken
+local task
+task = Runnable({run = function()
+if token ~= V32.homeTickToken or screen ~= "home" then return end
+pcall(function() if txtNextPrayer then txtNextPrayer.setText(V32.countdownText()) end end)
+handler.postDelayed(task, 30000)
+end})
+handler.postDelayed(task, 30000)
+end
+V32.favouriteReciterName = function() return prefs.getString("favouriteReciterName", "") end
+V32.saveFavouriteReciter = function(idx)
+local r = reciters[idx]
+if not r then return false end
+prefs.edit().putString("favouriteReciterName", r.name).apply()
+currentReciter = idx
+return true
+end
+V32.applyFavouriteReciter = function()
+local fav = V32.favouriteReciterName()
+if fav ~= "" then
+local idx = M.findReciterIndexByName(fav)
+if reciters[idx] and reciters[idx].name == fav then currentReciter = idx return true end
+end
+return false
+end
+V32.resumeLabel = function()
+local name = surahNames[lastPlayedSurah] or ""
+local rName = prefs.getString("lastReciterName", "")
+local posMs = prefs.getInt("lastPositionMs", 0)
+local posTxt = (prefs.getInt("lastPositionSurah", 0) == lastPlayedSurah and posMs > 5000) and (" - " .. ft(posMs) .. " se") or ""
+return "Continue Listening: Surah " .. name .. posTxt .. ((rName ~= "") and (" (" .. rName .. ")") or "")
+end
+V32.openResume = function()
+local rName = prefs.getString("lastReciterName", "")
+if rName ~= "" then currentReciter = M.findReciterIndexByName(rName) end
+showPlayer(lastPlayedSurah)
+end
+V32.lastResumeSaveAt = 0
+V32.saveResumePosition = function(surahIdx, posMs)
+local now = os.time()
+if now - V32.lastResumeSaveAt < 5 then return end
+if not posMs or posMs < 5000 then return end
+V32.lastResumeSaveAt = now
+pcall(function() prefs.edit().putInt("lastPositionSurah", surahIdx).putInt("lastPositionMs", math.floor(posMs)).apply() end)
+end
+V32.resumePositionFor = function(surahIdx)
+if prefs.getInt("lastPositionSurah", 0) ~= surahIdx then return 0 end
+local posMs = prefs.getInt("lastPositionMs", 0)
+if posMs < 5000 then return 0 end
+return posMs
+end
+V32.shareAyahWhatsApp = function(ayahText, refText)
+if not ayahText or ayahText == "" then
+Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
+return
+end
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2"
+local ok = pcall(function()
+local i = Intent(Intent.ACTION_SEND)
+i.setType("text/plain")
+i.setPackage("com.whatsapp")
+i.putExtra(Intent.EXTRA_TEXT, shareText)
+activity.startActivity(i)
+end)
+if not ok then
+pcall(function()
+local i = Intent(Intent.ACTION_SEND)
+i.setType("text/plain")
+i.putExtra(Intent.EXTRA_TEXT, shareText)
+activity.startActivity(Intent.createChooser(i, "Share Ayat"))
+end)
+Toast.makeText(activity, "WhatsApp nahi mila, share menu khol diya hai.", 0).show()
+end
+end
+V32.dailyAyahs = {
+{ar="فَإِنَّ مَعَ الْعُسْرِ يُسْرًا", ur="پس بے شک مشکل کے ساتھ آسانی ہے", ref="Surah Ash-Sharh: 5"},
+{ar="وَاسْتَعِينُوا بِالصَّبْرِ وَالصَّلَاةِ", ur="اور صبر اور نماز کے ذریعے مدد طلب کرو", ref="Surah Al-Baqarah: 45"},
+{ar="فَاذْكُرُونِي أَذْكُرْكُمْ", ur="پس تم مجھے یاد رکھو، میں تمہیں یاد رکھوں گا", ref="Surah Al-Baqarah: 152"},
+{ar="إِنَّ اللَّهَ مَعَ الصَّابِرِينَ", ur="بے شک اللہ صبر کرنے والوں کے ساتھ ہے", ref="Surah Al-Baqarah: 153"},
+{ar="وَقُل رَّبِّ زِدْنِي عِلْمًا", ur="اور کہو: اے میرے رب! میرے علم میں اضافہ فرما", ref="Surah Ta-Ha: 114"},
+{ar="حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ", ur="اللہ ہمیں کافی ہے اور وہ بہترین کارساز ہے", ref="Surah Aal-e-Imran: 173"},
+{ar="لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا", ur="اللہ کسی جان کو اس کی طاقت سے زیادہ تکلیف نہیں دیتا", ref="Surah Al-Baqarah: 286"},
+{ar="إِنَّ رَحْمَتَ اللَّهِ قَرِيبٌ مِّنَ الْمُحْسِنِينَ", ur="بے شک اللہ کی رحمت نیکی کرنے والوں کے قریب ہے", ref="Surah Al-A'raf: 56"},
+{ar="وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ", ur="اور وہ تمہارے ساتھ ہے جہاں کہیں تم ہو", ref="Surah Al-Hadid: 4"},
+{ar="أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ", ur="سن لو! اللہ کے ذکر سے دل اطمینان پاتے ہیں", ref="Surah Ar-Ra'd: 28"},
+{ar="وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا", ur="اور جو اللہ سے ڈرتا ہے اللہ اس کے لیے نکلنے کا راستہ بنا دیتا ہے", ref="Surah At-Talaq: 2"},
+{ar="إِنَّ اللَّهَ يُحِبُّ الْمُتَوَكِّلِينَ", ur="بے شک اللہ توکل کرنے والوں سے محبت کرتا ہے", ref="Surah Aal-e-Imran: 159"},
+{ar="رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً", ur="اے ہمارے رب! ہمیں دنیا میں بھلائی عطا فرما", ref="Surah Al-Baqarah: 201"},
+{ar="سَلَامٌ قَوْلًا مِّن رَّبٍّ رَّحِيمٍ", ur="مہربان رب کی طرف سے سلام کہا جائے گا", ref="Surah Ya-Sin: 58"}
+}
+V32.ayahForDay = function(dayNumber)
+local n = tonumber(dayNumber) or tonumber(os.date("%j")) or 1
+return V32.dailyAyahs[((n - 1) % #V32.dailyAyahs) + 1]
+end
+V32.dailyAyahEnabled = function() return prefs.getBoolean("dailyAyahNotification", false) end
+V32.showDailyAyahNotification = function()
+local a = V32.ayahForDay()
+pcall(function()
+local nm = activity.getSystemService(Context.NOTIFICATION_SERVICE)
+if Build.VERSION.SDK_INT >= 26 then nm.createNotificationChannel(NotificationChannel("quran_daily_ayah", "Daily Ayah", NotificationManager.IMPORTANCE_DEFAULT)) end
+local builder = Notification.Builder(activity)
+if Build.VERSION.SDK_INT >= 26 then builder = Notification.Builder(activity, "quran_daily_ayah") end
+builder.setContentTitle("Aaj ki Ayat - " .. a.ref)
+builder.setContentText(a.ur)
+pcall(function() builder.setStyle(Notification.BigTextStyle().bigText(a.ar .. "\n" .. a.ur .. "\n(" .. a.ref .. ")")) end)
+builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+builder.setAutoCancel(true)
+nm.notify(32, builder.build())
+end)
+end
+V32.scheduleDailyAyah = function()
+pcall(function() activity.registerReceiver(IntentFilter("quran_majeed_daily_ayah")) end)
+pcall(function()
+local am = activity.getSystemService(Context.ALARM_SERVICE)
+local flags = PendingIntent.FLAG_UPDATE_CURRENT
+if Build.VERSION.SDK_INT >= 23 then pcall(function() flags = flags + PendingIntent.FLAG_IMMUTABLE end) end
+local pi = PendingIntent.getBroadcast(activity, 7320, Intent("quran_majeed_daily_ayah"), flags)
+pcall(function() am.cancel(pi) end)
+if not V32.dailyAyahEnabled() then return end
+local cal = Calendar.getInstance()
+cal.set(Calendar.HOUR_OF_DAY, 7)
+cal.set(Calendar.MINUTE, 0)
+cal.set(Calendar.SECOND, 0)
+cal.set(Calendar.MILLISECOND, 0)
+if cal.getTimeInMillis() <= os.time() * 1000 then cal.add(Calendar.DAY_OF_MONTH, 1) end
+local scheduled = false
+if Build.VERSION.SDK_INT >= 23 then
+scheduled = pcall(function() am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi) end)
+if not scheduled then pcall(function() am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi) end) end
+else
+pcall(function() am.set(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), pi) end)
+end
+end)
+end
+V32.surahNamesUrdu = {}
+do
+local names = "الفاتحہ|البقرہ|آل عمران|النساء|المائدہ|الانعام|الاعراف|الانفال|التوبہ|یونس|ہود|یوسف|الرعد|ابراہیم|الحجر|النحل|الاسراء|الکہف|مریم|طٰہٰ|الانبیاء|الحج|المومنون|النور|الفرقان|الشعراء|النمل|القصص|العنکبوت|الروم|لقمان|السجدہ|الاحزاب|سبا|فاطر|یٰسٓ|الصافات|صٓ|الزمر|غافر|فصلت|الشوریٰ|الزخرف|الدخان|الجاثیہ|الاحقاف|محمد|الفتح|الحجرات|قٓ|الذاریات|الطور|النجم|القمر|الرحمٰن|الواقعہ|الحدید|المجادلہ|الحشر|الممتحنہ|الصف|الجمعہ|المنافقون|التغابن|الطلاق|التحریم|الملک|القلم|الحاقہ|المعارج|نوح|الجن|المزمل|المدثر|القیامہ|الانسان|المرسلات|النبا|النازعات|عبس|التکویر|الانفطار|المطففین|الانشقاق|البروج|الطارق|الاعلیٰ|الغاشیہ|الفجر|البلد|الشمس|اللیل|الضحیٰ|الشرح|التین|العلق|القدر|البینہ|الزلزلہ|العادیات|القارعہ|التکاثر|العصر|الہمزہ|الفیل|قریش|الماعون|الکوثر|الکافرون|النصر|المسد|الاخلاص|الفلق|الناس"
+for n in string.gmatch(names, "([^|]+)") do table.insert(V32.surahNamesUrdu, n) end
+end
+pcall(function() V32.applyFavouriteReciter() end)
 local function dailyDuas()
 if not _lazyCache.dailyDuas then
 _lazyCache.dailyDuas = {
@@ -2855,7 +3029,7 @@ end
 M.buildSearchIndex = function()
 local idx = {}
 for i, name in ipairs(surahNames) do
-table.insert(idx, {label="Surah: " .. name, action=function()
+table.insert(idx, {label="Surah: " .. name, searchText=name .. " " .. tostring(V32.surahNamesUrdu[i] or ""), action=function()
 AlertDialog.Builder(activity).setTitle(name).setItems({"Play Surah", "Ayat-ba-Ayat Mode", "Ruku Mode", "Word-by-Word (Hifz)"}, {onClick=function(d, w)
 if w == 0 then showPlayer(i)
 elseif w == 1 then showAyahByAyah(i)
@@ -2935,7 +3109,7 @@ end)
 end
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.1", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.1"},
+{TextView, text="Quran Majeed v3.2", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -3007,7 +3181,9 @@ end}
 {TextView, text="Maghrib\n"..to12Hour(prayerMaghrib), textSize="13sp", textColor=textColor, layout_weight=1, gravity="center"},
 {TextView, text="Isha\n"..to12Hour(prayerIsha), textSize="13sp", textColor=textColor, layout_weight=1, gravity="center"}
 },
-{TextView, text="Tahajjud Time: " .. calcTahajjud(prayerMaghrib, prayerFajr), textSize="14sp", typeface=Typeface.DEFAULT_BOLD, textColor="#8E24AA", gravity="center"}
+{TextView, text="Tahajjud Time: " .. calcTahajjud(prayerMaghrib, prayerFajr), textSize="14sp", typeface=Typeface.DEFAULT_BOLD, textColor="#8E24AA", gravity="center"},
+{TextView, id="txtNextPrayer", text=V32.countdownText(), textSize="15sp", typeface=Typeface.DEFAULT_BOLD, textColor=appColorStr, gravity="center", layout_marginTop="8dp", contentDescription=V32.countdownText()},
+{Button, text=V32.resumeLabel(), textSize="14sp", layout_width=-1, layout_marginTop="10dp", backgroundColor="#FF8F00", textColor=-1, contentDescription=V32.resumeLabel(), onClick=function() safeRun("openResume", V32.openResume) end}
 }
 }},
 M.bottomTabs("home")
@@ -3052,8 +3228,8 @@ table.insert(matches, ayahResult)
 table.insert(labels, ayahResult.label)
 end
 local function fuzzyMatch(hay, needle)
-hay=tostring(hay or ""):lower()
-needle=tostring(needle or ""):lower()
+hay=V25.norm(hay)
+needle=V25.norm(needle)
 if needle=="" then return true end
 if hay:find(needle,1,true) then return true end
 local j=1
@@ -3102,6 +3278,7 @@ end)
 if not ok then Toast.makeText(activity,"Speech recognition service is not available on this device.",1).show() end
 end
 V25.startDateTick()
+V32.startHomeCountdown()
 end
 function showAzanPlayer(trackIndex)
 if trackIndex<1 or trackIndex>#AZAN_TRACKS then return end
@@ -4502,6 +4679,9 @@ ScrollView, id="mainLayout", layout_width=-1, layout_height=-1, fillViewport=tru
 {Spinner, id="repeatCountSpinner", layout_width=-1, layout_marginTop="5dp", layout_marginBottom="15dp"},
 {TextView, text="App Preferences:", textSize="16sp", textColor=appColorStr, typeface=Typeface.DEFAULT_BOLD},
 {CheckBox, id="chkAutoNext", text="Auto Next Surah Mode", textSize="16sp", layout_marginTop="10dp", checked=autoNextMode, textColor=textColor},
+{TextView, id="txtFavouriteReciter", text="Favourite Reciter: " .. ((V32.favouriteReciterName() ~= "") and V32.favouriteReciterName() or "koi save nahi"), textSize="15sp", textColor=textColor, layout_marginTop="16dp"},
+{Button, id="btnSaveFavouriteReciter", text="Save Selected Reciter as Favourite", textSize="15sp", layout_width=-1, layout_marginTop="8dp", backgroundColor="#2E7D32", textColor=-1, contentDescription="Save the reciter selected above as favourite"},
+{CheckBox, id="chkDailyAyah", text="Daily Ayah Notification (subah 7 baje)", textSize="16sp", layout_marginTop="16dp", checked=V32.dailyAyahEnabled(), textColor=textColor},
 {Button, text="💬 " .. tr("Feedback & Support"), textSize="16sp", layout_width=-1, layout_marginTop="30dp", backgroundColor="#607D8B", textColor=-1, onClick=function() safeRun("showFeedback", showFeedback) end},
 {Button, text="Social Media Support", textSize="16sp", layout_width=-1, layout_marginTop="10dp", backgroundColor="#00695C", textColor=-1, onClick=function() safeRun("showSocialMedia", showSocialMedia) end},
 {Button, text="ℹ️ " .. tr("About App"), textSize="16sp", layout_width=-1, layout_marginTop="10dp", backgroundColor=appColorStr, textColor=-1, onClick=function() safeRun("showAbout", showAbout) end},
@@ -4523,6 +4703,17 @@ urduVoiceSpinner.setAdapter(ArrayAdapter(activity, android.R.layout.simple_spinn
 farsiVoiceSpinner.setAdapter(ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, farsiVoiceLabels)) farsiVoiceSpinner.setSelection(farsiVoiceIndex) farsiVoiceSpinner.setOnItemSelectedListener(AdapterView.OnItemSelectedListener{onItemSelected=function(p,v,pos,id) M.saveFarsiVoice(farsiVoiceValues[pos+1]) end})
 repeatCountSpinner.setAdapter(ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, repeatLabels)) repeatCountSpinner.setSelection(repeatIndex) repeatCountSpinner.setOnItemSelectedListener(AdapterView.OnItemSelectedListener{onItemSelected=function(p,v,pos,id) saveAyahRepeatCount(repeatValues[pos+1]) end})
 chkAutoNext.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener{onCheckedChanged=function(b, isChecked) autoNextMode=isChecked end})
+btnSaveFavouriteReciter.onClick = function()
+if V32.saveFavouriteReciter(currentReciter) then
+txtFavouriteReciter.setText("Favourite Reciter: " .. V32.favouriteReciterName())
+Toast.makeText(activity, "Favourite reciter save ho gaya: " .. V32.favouriteReciterName(), 1).show()
+end
+end
+chkDailyAyah.setOnCheckedChangeListener(CompoundButton.OnCheckedChangeListener{onCheckedChanged=function(b, isChecked)
+prefs.edit().putBoolean("dailyAyahNotification", isChecked).apply()
+V32.scheduleDailyAyah()
+Toast.makeText(activity, isChecked and "Daily Ayah notification ON - roz subah 7 baje ayat aayegi." or "Daily Ayah notification OFF.", 1).show()
+end})
 end
 function showSocialMedia()
 screen = "socialmedia"
@@ -4574,7 +4765,22 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.1 - WHAT'S NEW
+local infoText = [[QURAN MAJEED v3.2 - WHAT'S NEW
+
+NAYA v3.2 MEIN:
+* Namaz countdown: home screen par agli namaz aur baaki waqt.
+* Last played resume: Continue Listening button, jahan chhoda
+  tha wahin se (position ke sath) shuru.
+* Favourite reciter save: Menu se apna qari save karein.
+* Ayat WhatsApp share: Ayat-ba-Ayat mein long-press karke
+  ayat text WhatsApp par bhejein.
+* Daily Ayah notification: roz subah 7 baje ek ayat
+  (Menu se ON karein).
+* Hifz Mode: Ayat-ba-Ayat mein ayat chhupa kar yaad karne
+  ki practice, long-press se ayat dekhein.
+* Urdu search: Surah ke Urdu naam aur Urdu lafz se search.
+
+PURANA v3.1:
 
 NAYA (IS VERSION MEIN):
 * Books ka bada update: 40 naye mukammal collections (14 Urdu,
@@ -4597,7 +4803,7 @@ NAYA (IS VERSION MEIN):
   Hafiz Tahir Qadri (141), Anas Yunus (45), Pashto albums (31),
   Hamad Bari (12), Aey Mere Moula (3). Kul 1492 naatein.
 * Naats aur Bayanat screens par ab proper English labels hain,
-  version home screen par 3.1.
+  version home screen par 3.2.
 * Quran ke surah-wise aur para-wise tarjume ab Books se nikal kar Quran
   player ke Translations mein hain. Ab 25 qari/tarjuma modes hain:
   Urdu 15 (Waheed Zafar, Shakir Qasmi, Sudais-Shuraim, Abdul Basit,
@@ -4644,7 +4850,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.1 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -4681,7 +4887,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.1 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
@@ -5103,11 +5309,16 @@ local alreadyDownloaded = 0
 for a=1, totalAyahs do
 if File(M.getAyahAudioLocal(surahIdx, a)).exists() then alreadyDownloaded = alreadyDownloaded + 1 end
 end
+local hifzMode = false
+local ayahTextsLoaded = nil
 local function buildLabels(texts)
+if texts then ayahTextsLoaded = texts end
 local labels = {}
 for a=1, totalAyahs do
-if texts and texts[a] then
-table.insert(labels, "Ayat " .. a .. "  -  " .. texts[a])
+if hifzMode then
+table.insert(labels, "Ayat " .. a .. "  -  (Hifz: ayat chhupi hui hai, tap karke sunein, long-press se dekhein)")
+elseif ayahTextsLoaded and ayahTextsLoaded[a] then
+table.insert(labels, "Ayat " .. a .. "  -  " .. ayahTextsLoaded[a])
 else
 table.insert(labels, "Ayat " .. a)
 end
@@ -5128,6 +5339,7 @@ LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1,
 },
 {TextView, id="txtDownloadProgress", text="Downloaded for offline: " .. alreadyDownloaded .. " / " .. totalAyahs, textSize="12sp", typeface=Typeface.DEFAULT_BOLD, textColor=appColorStr, padding="8dp"},
 {Button, id="btnDownloadAllAyahs", text="Download All Ayahs for Offline", textSize="13sp", backgroundColor="#1976D2", textColor=-1, layout_margin="8dp"},
+{Button, id="btnHifzMode", text="Hifz Mode: OFF (ayat chhupayein)", textSize="13sp", backgroundColor="#B71C1C", textColor=-1, layout_margin="8dp", contentDescription="Toggle hifz mode, hide ayah text for memorization practice"},
 {ListView, id="ayahList", layout_width=-1, layout_height=0, layout_weight=1}
 })
 M.applyWallpaper(mainLayout, bgColor)
@@ -5170,12 +5382,18 @@ local function playAyah(n) playAyahRepeated(n, PS.ayahRepeat) end
 if lastAyahProgress[surahIdx] and btnResumeAyah then
 btnResumeAyah.onClick = function() playAyah(lastAyahProgress[surahIdx]) end
 end
+btnHifzMode.onClick = function()
+hifzMode = not hifzMode
+btnHifzMode.setText(hifzMode and "Hifz Mode: ON (ayat dikhayein)" or "Hifz Mode: OFF (ayat chhupayein)")
+ayahList.setAdapter(ArrayAdapter(activity, android.R.layout.simple_list_item_1, buildLabels(nil)))
+Toast.makeText(activity, hifzMode and "Hifz Mode ON - ayat chhup gayi, yaad karke parhein." or "Hifz Mode OFF - ayat nazar aa rahi hai.", 0).show()
+end
 ayahList.setAdapter(ArrayAdapter(activity, android.R.layout.simple_list_item_1, buildLabels(nil)))
 ayahList.onItemClick = function(l, v, p, i) playAyah(i + 1) end
 ayahList.onItemLongClick = function(l, v, p, i)
 local n = i + 1
 local ayahText = ayahTextCache[surahIdx] and ayahTextCache[surahIdx][n]
-AlertDialog.Builder(activity).setTitle(surahNames[surahIdx] .. " - Ayat " .. n).setItems({"▶️ Play", "📋 Copy Text", "📤 Share Text", "❌ Cancel"}, {onClick=function(d, w)
+AlertDialog.Builder(activity).setTitle(surahNames[surahIdx] .. " - Ayat " .. n).setItems({"▶️ Play", "📋 Copy Text", "📤 Share Text", "💬 Share on WhatsApp", "👁 Ayat Dekhein (Hifz Reveal)", "❌ Cancel"}, {onClick=function(d, w)
 if w == 0 then
 playAyah(n)
 elseif w == 1 then
@@ -5194,6 +5412,14 @@ shareIntent.setType("text/plain")
 shareIntent.putExtra(Intent.EXTRA_TEXT, shareText)
 activity.startActivity(Intent.createChooser(shareIntent, "Share Ayat"))
 end)
+else
+Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
+end
+elseif w == 3 then
+V32.shareAyahWhatsApp(ayahText, surahNames[surahIdx] .. " " .. n)
+elseif w == 4 then
+if ayahText then
+AlertDialog.Builder(activity).setTitle(surahNames[surahIdx] .. " - Ayat " .. n).setMessage(ayahText).setPositiveButton("OK", nil).show()
 else
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 end
@@ -5413,6 +5639,7 @@ M.applyWallpaper(mainLayout, bgColor)
 end
 function showPlayer(index)
 screen = "player"
+PS.v32ResumeDone = false
 PS.externalPlayback=false PS.externalPreparing=false PS.externalPausePending=false
 currentIndex = index
 local surahName = surahNames[index]
@@ -5507,12 +5734,19 @@ pcall(function() duaMp.start() end)
 end
 local dur=duaMp.getDuration()
 if dur>0 then skBar.setMax(dur); skBar.setProgress(duaMp.getCurrentPosition()) end
+pcall(function()
+if not PS.v32ResumeDone then
+PS.v32ResumeDone = true
+local resumeMs = V32.resumePositionFor(index)
+if resumeMs > 0 and dur > 0 and resumeMs < dur - 5000 then duaMp.seekTo(resumeMs) end
+end
+end)
 if btnPlayPause then btnPlayPause.setText(duaMp.isPlaying() and ("⏸ "..tr("Pause")) or ("▶ "..tr("Play"))) end
 M.showPlaybackNotification(surahName,"Translation: "..selectedAudioLabel)
 end)
 updateTask=Runnable({run=function()
 if screen=="player" and PS.externalPlayback and duaMp then
-pcall(function() if duaMp.isPlaying() then skBar.setProgress(duaMp.getCurrentPosition()) end end)
+pcall(function() if duaMp.isPlaying() then skBar.setProgress(duaMp.getCurrentPosition()) V32.saveResumePosition(index, duaMp.getCurrentPosition()) end end)
 handler.postDelayed(updateTask,1000)
 end
 end})
@@ -5569,6 +5803,14 @@ if btnPlayPause then btnPlayPause.setText("▶ " .. tr("Play")) end return true 
 mp.setOnPreparedListener(MediaPlayer.OnPreparedListener{onPrepared=function(p)
 applyPlaybackSpeed(p)
 skBar.setMax(p.getDuration())
+pcall(function()
+local resumeMs = V32.resumePositionFor(index)
+if resumeMs > 0 and resumeMs < p.getDuration() - 5000 then
+p.seekTo(resumeMs)
+skBar.setProgress(resumeMs)
+Toast.makeText(activity, "Resume: " .. ft(resumeMs) .. " se shuru kiya.", 0).show()
+end
+end)
 playerReady = true
 if playIntentPending then
 playIntentPending = false
@@ -5581,6 +5823,7 @@ end
 updateTask = Runnable({run = function()
 if mp and mp.isPlaying() then
 skBar.setProgress(mp.getCurrentPosition())
+V32.saveResumePosition(index, mp.getCurrentPosition())
 if targetSleepTime > 0 then
 local diff = targetSleepTime - os.time()
 if diff > 0 then
@@ -5659,6 +5902,7 @@ return false
 end
 pcall(function() activity.registerReceiver(IntentFilter("quran_majeed_playpause")) end)
 pcall(function() for _,pr in ipairs(AZAN_PRAYERS) do M.registerCityAzanReceiver(pr.key) end; scheduleCityAzans() end)
+pcall(function() V32.scheduleDailyAyah() end)
 function onActivityResult(requestCode, resultCode, data)
 if requestCode==2606 and resultCode==Activity.RESULT_OK and data then
 pcall(function()
@@ -5673,6 +5917,10 @@ end
 function onReceive(context, intent)
 pcall(function()
 local action = intent.getAction()
+if action == "quran_majeed_daily_ayah" then
+V32.showDailyAyahNotification()
+V32.scheduleDailyAyah()
+end
 local azanPrayer=action and action:match("^quran_majeed_city_azan_(%a+)$")
 if azanPrayer then
 local trackIndex=prefs.getInt("cityAzanTrack_"..azanPrayer,prefs.getInt("azanDefaultTrack",1))
