@@ -2383,6 +2383,61 @@ local names = "الفاتحہ|البقرہ|آل عمران|النساء|الما
 for n in string.gmatch(names, "([^|]+)") do table.insert(V32.surahNamesUrdu, n) end
 end
 pcall(function() V32.applyFavouriteReciter() end)
+
+-- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
+V32.currentVersion = "3.2"
+V32.whatsNewFallback = [[Assalamu Alaikum!
+
+Quran Majeed ka naya version 3.2 aa gaya hai. Is update mein 7 naye features hain:
+
+1. Namaz Countdown - home screen par agli namaz aur baaki waqt.
+2. Last Played Resume - Continue Listening button se wahin se shuru jahan chhoda tha.
+3. Favourite Reciter Save - Menu se apna pasandeeda qari save karein.
+4. Ayat WhatsApp Share - Ayat-ba-Ayat mein long-press karke ayat WhatsApp par bhejein.
+5. Daily Ayah Notification - roz subah 7 baje ek ayat (Menu se ON karein).
+6. Hifz Mode - ayat chhupa kar yaad karne ki practice.
+7. Urdu Search - Surah ke Urdu naam aur Urdu lafz se search.
+
+Jazakumullah Khairan
+Quran Majeed - Version 3.2
+Developed by All Technology Update]]
+V32.shouldShowWhatsNew = function(lastSeen, current)
+return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
+end
+V32.showWhatsNewDialog = function(text)
+local body = tostring(text or "")
+if body == "" then body = V32.whatsNewFallback end
+pcall(function()
+AlertDialog.Builder(activity)
+.setTitle("Quran Majeed v" .. V32.currentVersion .. " - Kya Naya Hai?")
+.setMessage(body)
+.setCancelable(false)
+.setPositiveButton("OK", {onClick=function(d, w)
+pcall(function() prefs.edit().putString("lastSeenVersion", V32.currentVersion).apply() end)
+end})
+.show()
+end)
+end
+V32.checkWhatsNew = function()
+local lastSeen = ""
+pcall(function() lastSeen = prefs.getString("lastSeenVersion", "") end)
+if not V32.shouldShowWhatsNew(lastSeen, V32.currentVersion) then return end
+Thread(Runnable{run=function()
+local notes = nil
+local ok = pcall(function()
+local conn = URL("https://raw.githubusercontent.com/nomanshihzada-lang/Digital-Quran-Majeed/main/notes.txt").openConnection()
+conn.setConnectTimeout(8000) conn.setReadTimeout(10000)
+local reader = BufferedReader(InputStreamReader(conn.getInputStream(), "UTF-8"))
+local out = "" local line = reader.readLine()
+while line do out = out .. line .. "\n" line = reader.readLine() end
+reader.close()
+if out ~= "" then notes = out end
+end)
+activity.runOnUiThread(Runnable{run=function()
+V32.showWhatsNewDialog(notes or V32.whatsNewFallback)
+end})
+end}).start()
+end
 local function dailyDuas()
 if not _lazyCache.dailyDuas then
 _lazyCache.dailyDuas = {
@@ -4765,76 +4820,33 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2 - WHAT'S NEW
+local infoText = [[QURAN MAJEED v3.2
 
-NAYA v3.2 MEIN:
-* Namaz countdown: home screen par agli namaz aur baaki waqt.
-* Last played resume: Continue Listening button, jahan chhoda
-  tha wahin se (position ke sath) shuru.
-* Favourite reciter save: Menu se apna qari save karein.
-* Ayat WhatsApp share: Ayat-ba-Ayat mein long-press karke
-  ayat text WhatsApp par bhejein.
+WHAT'S NEW IN v3.2:
+* Namaz countdown: home screen par agli namaz ka naam,
+  us ka waqt aur baaki reh jaane wala waqt.
+* Last played resume: Continue Listening button se wahin
+  se shuru karein jahan tilawat chhodi thi.
+* Favourite reciter save: Menu se apne pasandeeda qari
+  ko save karein, app khulne par wahi select milega.
+* Ayat WhatsApp share: Ayat-ba-Ayat mode mein ayat par
+  long-press karke ayat ka text WhatsApp par bhejein.
 * Daily Ayah notification: roz subah 7 baje ek ayat
-  (Menu se ON karein).
-* Hifz Mode: Ayat-ba-Ayat mein ayat chhupa kar yaad karne
-  ki practice, long-press se ayat dekhein.
-* Urdu search: Surah ke Urdu naam aur Urdu lafz se search.
+  notification mein (Menu se ON karein).
+* Hifz Mode: Ayat-ba-Ayat mode mein ayat ka text chhupa
+  kar yaad karne ki practice, long-press se ayat dekhein.
+* Urdu search: Surah ke Urdu naam aur Urdu lafz likh
+  kar bhi search kar sakte hain.
+* Update ke baad pehli dafa khulne par What's New ka
+  dialogue box aayega, OK dabane par dobara nahi aayega.
 
-PURANA v3.1:
+Quran Majeed mein Surah, Para, Ayat-ba-Ayat, Ruku aur
+Word-by-Word tilawat, mukhtalif qari aur tarjume, Hadith,
+daily duas, azan aur namaz times, digital tasbeeh,
+bookmarks, offline download aur search shamil hain.
 
-NAYA (IS VERSION MEIN):
-* Books ka bada update: 40 naye mukammal collections (14 Urdu,
-  9 English, 9 Arabic tilawatein, 8 naye Naat collections) - sab
-  archive.org se file-by-file verify kiye gaye, koi andaza nahi.
-* Urdu naye: Tafseer Ahsanul Bayan (247), Tafseer Dr. Mir Aneesuddin
-  (219), Fahm-ul-Quran Dr. Farhat Hashmi (108), Khulasa Quran
-  para-wise (30), Madinah Arabic Books 1-3 Urdu (82 sabaq), Hazrat
-  Umar Farooq 60 Episoad, Daur-e-Quran Course (74), Tafseer-e-Quran
-  Qasmi Dora (573), Zikr-e-Khair (26), Seerat Dr. Israr (5), Seerat
-  Khalid bin Waleed (2), Best Reminder Bayanat (79).
-* English naye: Dr. Israr English Tafseer (113), Riyad-us-Saliheen
-  English (372), Quran Tafsir Muhsin Khan (114), Quran + English
-  Translation Mishary (115), Sahih Muslim English (56), 40 Hadith
-  Masjid (42), Short Reminders (77), Seerah Makkah Period (16),
-  Usul-ul-Hadith (10).
-* Arabic naye tilawatein (114 Surah each): Husary, Ghamdi, Minshawi,
-  Ajmy, Alafasy, Muaiqly, Abdul Basit, Hosyn Amer, Belaalih (Warsh).
-* Naat category 6 se 14 collections: Famous Naat Khawans (638),
-  Hafiz Tahir Qadri (141), Anas Yunus (45), Pashto albums (31),
-  Hamad Bari (12), Aey Mere Moula (3). Kul 1492 naatein.
-* Naats aur Bayanat screens par ab proper English labels hain,
-  version home screen par 3.2.
-* Quran ke surah-wise aur para-wise tarjume ab Books se nikal kar Quran
-  player ke Translations mein hain. Ab 25 qari/tarjuma modes hain:
-  Urdu 15 (Waheed Zafar, Shakir Qasmi, Sudais-Shuraim, Abdul Basit,
-  Maher Al Muaiqly, Abdullah Momin, Saud Al Shuraim, Minshawi,
-  Hani Al Rifai, Ajmi, Basfar, Taqi Usmani Aasan Tarjuma, FMJ,
-  sirf tarjuma, Irfan-ul-Quran, Kanzul Iman Attari), English 2,
-  Hindi 2 (128k + 64k), Punjabi, Arabic, Chinese 2, para-wise 2.
-  jo tarjuma Books mein dup tha, wahin remove kiya (14 entries).
-* Naats category (More menu mein): 14 collections, 1492 naatein -
-  Owais Raza Qadri (257), Islamic Academy (249), Mufti Akhtar Raza
-  Khan (67), Junaid Jamshed (10), Meray Khawja Pia Tahir (27),
-  Asmatullah Jarar (12). Har naat mukammal hai.
-* Bayanat category (More menu mein): 12 collections, 1468 bayanat -
-  Bayan-ul-Quran (Dr. Israr Ahmed, 117), Tafheem-ul-Quran (Maududi,
-  115), Tafsir Ibne Kaseer (115), Tafseer Qasmi (39), Seerat Bayan
-  Series (30), Faizan-e-Ala Hazrat (183), Duroos-ul-Balagha (91),
-  Mufti Arshad Kowloon Masjid (61), Ala Hazrat.net (29), Jadu ki
-  Haqeeqat (36).
-* Islam Books ab 48 mukammal kitaabein (Urdu 28, English 10, Arabic 10)
-  kitaabein (Qisas-ul-Ambiya, Seerat, Ar Raheeq, Bukhari, Riyad-us-
-  Saliheen, Sharh Tawheed, Hisnul Muslim, Bachon ki Kahaniyan,
-  Jab Zindagi, Sahih Muslim Arabic, Guide for New Muslim waghera).
-
-PEHLE SE THEEK (PURANE FIX):
-* Hijri tareekh offline sahi (16 Rabi-us-Sani 1448), hang khatam,
-  6 Kalme/Namaz/Janaza alag audio, error report Copy/Share ke sath,
-  books player sirf khuli kitaab ka audio bajata hai, advanced search
-  (Surah/Dua/Kalma/Kitaab - Urdu aur Roman).
-
-HAR AUDIO: play, pause, seek, speed, download aur offline. Download
-sirf mp3, phone ke Downloads/Islam_Books folder mein.]]
+Quran Majeed - Version 3.2
+Developed by All Technology Update]]
 activity.setContentView(loadlayout{
 ScrollView, id="mainLayout", layout_width=-1, layout_height=-1, fillViewport=true, backgroundColor=bgColor,
 {LinearLayout, orientation=1, padding="20dp", layout_width=-1, layout_height=-1, gravity="center_horizontal",
@@ -6284,3 +6296,4 @@ if n == 0 then advCount.setText("Kuch nahi mila: " .. tostring(q)) else advCount
 end
 end
 safeRun("App start - Home screen", showHome)
+pcall(function() V32.checkWhatsNew() end)
