@@ -1,0 +1,15 @@
+Assalamu Alaikum dosto,
+
+Quran Majeed v3.2 update aa gaya hai. Plugin update karke open karein, pehli dafa ek dialogue box aayega jisme saari nayi cheezein likhi hongi. OK dabane ke baad wo dobara nahi aayega.
+
+Is update mein kya naya hai:
+1. Namaz countdown - agli namaz mein kitna time baaki hai
+2. Last played resume - jahan chhoda tha wahin se shuru
+3. Favourite reciter save karna
+4. Ayah WhatsApp par share karna
+5. Daily ayah notification, roz subah ek ayat
+6. Hifz mode - ayat chhupa kar yaad karne ki practice
+7. Urdu mein search
+
+Update karke apna feedback zaroor dein. Shukriya.
+- Noman Khan, All Technology Update
