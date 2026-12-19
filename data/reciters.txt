@@ -1,0 +1,5 @@
+-- Quran Majeed data: all built-in reciters. Base 7 + pinned 3; more reciters load live from mp3quran API (up to 51) and cache on phone. Returns a Lua table.
+local T = {}
+T.reciters = { {name="Qari Asad Attari (Dawat-e-Islami)", url="https://data2.dawateislami.net/download/tilawat-e-quran/ur/mp3/2018/", isDI=true}, {name="Mishary Rashid Alafasy", url="https://server8.mp3quran.net/afs/"}, {name="Abdul Basit", url="https://server6.mp3quran.net/basit/"}, {name="Saad Al-Ghamdi", url="https://server7.mp3quran.net/s_gmd/"}, {name="Maher Al Meaqli", url="https://server12.mp3quran.net/maher/"}, {name="Mahmoud Khalil Al-Hussary", url="https://server13.mp3quran.net/husr/"}, {name="Mohammed Siddiq Al-Minshawi", url="https://server10.mp3quran.net/minsh/"}, }
+T.pinned = { {name="Saud Al-Shuraim", url="https://server7.mp3quran.net/shur/"}, {name="Abdul Rahman Al-Sudais", url="https://server11.mp3quran.net/sds/"}, {name="Syed Sadaqat Ali", url="https://archive.org/download/syed-sadaqat-ali/"}, }
+return T

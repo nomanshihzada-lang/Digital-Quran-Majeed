@@ -1,0 +1,41 @@
+-- Quran Majeed data: tool/menu items (More menu, bottom tabs, More sub-tabs). Action keys are mapped to screens in Update.lua. Returns a Lua table.
+local T = {}
+T.moreMenu = {
+{label="30 Para", action="showPara", textSize="18sp", color="#2E7D32", description=""},
+{label="Digital Tasbeeh", action="showTasbeeh", textSize="18sp", color="#00796B", description=""},
+{label="Bookmarks", action="showBookmarksScreen", textSize="18sp", color="#E91E63", description=""},
+{label="99 Names of Allah", action="showNamesOfAllah", textSize="18sp", color="#8E24AA", description=""},
+{label="Blessed Names of Prophet", action="showAsmaNabi", textSize="18sp", color="#00695C", description=""},
+{label="Poori Quran (Continuous)", action="showFullQuranScreen", textSize="18sp", color="#3E2723", description=""},
+{label="Hadith (Sahih Bukhari)", action="showHadithScreen", textSize="18sp", color="#4E342E", description=""},
+{label="Tafseer-e-Quran (Dr. Israr Ahmad)", action="showIsrarTafseerScreen", textSize="18sp", color="#5D4037", description=""},
+{label="40 Hadith (An-Nawawi)", action="showNawawiScreen", textSize="18sp", color="#3E2723", description=""},
+{label="Adhan Audio", action="showAzan", textSize="18sp", color="#00695C", description="Open Adhan recordings to play or download"},
+{label="6 Kalme / Iman / Namaz Audio", action="showKalimaImanScreen", textSize="18sp", color="#00695C", description="Six Kalimas, Iman e Mufassal, Iman e Mujmal, Namaz ka Sabaq aur Namaz e Janaza audio"},
+{label="📚 اسلامک بکس / Islam Books (Urdu, English, Arabic, Punjabi)", action="showUrduBooks", textSize="15sp", color="", description=""},
+{label="🔊 نعتیں / Naats (14 Collections)", action="showNaats", textSize="15sp", color="", description=""},
+{label="🎤 بیانات / Bayanat (12 Collections)", action="showBayanat", textSize="15sp", color="", description=""},
+{label="🔎 Advanced Search", action="showAdvancedSearch", textSize="15sp", color="", description=""},
+{label="Menu", action="showSettings", textSize="18sp", color="", description=""},
+}
+T.bottomTabs = {
+{label="Home", action="showHome", textSize="13sp", color="", description="Home tab"},
+{label="Quran", action="showSurahList", textSize="13sp", color="", description="Quran tab"},
+{label="Duas", action="showDailyDuas", textSize="13sp", color="", description="Duas tab"},
+{label="More", action="showMore", textSize="13sp", color="", description="More tab"},
+}
+T.moreSubTabs = {
+{label="Para", action="showPara", textSize="12sp", color="", description="30 Para tab"},
+{label="Tasbeeh", action="showTasbeeh", textSize="12sp", color="", description="Digital Tasbeeh tab"},
+{label="Bookmarks", action="showBookmarksScreen", textSize="12sp", color="", description="Bookmarks tab"},
+{label="Names", action="showNamesOfAllah", textSize="12sp", color="", description="99 Names tab"},
+{label="Prophet Names", action="showAsmaNabi", textSize="12sp", color="", description="Blessed Names tab"},
+{label="Full Quran", action="showFullQuranScreen", textSize="12sp", color="", description="Poori Quran Continuous tab"},
+{label="Hadith", action="showHadithScreen", textSize="12sp", color="", description="Hadith tab"},
+{label="Tafseer 2", action="showIsrarTafseerScreen", textSize="12sp", color="", description="Tafseer Israr Ahmad tab"},
+{label="40 Hadith", action="showNawawiScreen", textSize="12sp", color="", description="40 Hadith Nawawi tab"},
+{label="Adhan", action="showAzan", textSize="12sp", color="", description="Adhan audio tab"},
+{label="Menu", action="showSettings", textSize="12sp", color="", description="Menu tab"},
+{label="Home", action="showHome", textSize="12sp", color="", description="Back to Home tab"},
+}
+return T

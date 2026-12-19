@@ -1,36 +1,13 @@
 Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.1 aa gaya hai.
+Quran Majeed ka naya version 3.2.2 aa gaya hai.
 
-Is chhoti update mein do cheezein theek ki gayi hain:
-- Announcement dialogue ka masla theek kar diya gaya hai. Ab update karke pehli dafa plugin open karne par What's New ka dialogue box zaroor aayega, jisme saari nayi cheezein likhi hongi. OK dabane ke baad wo dobara nahi aayega, sirf agle update par aayega.
-- Social Media Support wala option hata diya gaya hai. Feedback ka option aur feedback number pehle ki tarah maujood hai, aap apna feedback wahan se bhej sakte hain.
-
-Version 3.2 ke 7 naye features is update mein bhi shamil hain:
-
-1. Namaz Countdown
-Home screen par ab agli namaz ka naam, us ka waqt aur baaki reh jaane wala waqt nazar aayega.
-
-2. Last Played Resume
-Home screen par "Continue Listening" ka button diya gaya hai. Jahan aap ne tilawat chhodi thi, wahin se dobara shuru kar sakenge.
-
-3. Favourite Reciter Save
-Menu mein apne pasandeeda qari ko select karke "Save Selected Reciter as Favourite" dabayein. Agli dafa app khulne par wahi qari select milega.
-
-4. Ayat WhatsApp Share
-Ayat-ba-Ayat mode mein kisi ayat par long-press karein aur "Share on WhatsApp" choose karke ayat ka text WhatsApp par bhejein.
-
-5. Daily Ayah Notification
-Menu se "Daily Ayah Notification" ON karein. Roz subah 7 baje ek ayat notification mein milegi.
-
-6. Hifz Mode
-Ayat-ba-Ayat mode mein "Hifz Mode" ON karne se ayat ka text chhup jayega, taake aap yaad karke parhne ki practice kar saken. Ayat dekhne ke liye long-press karke "Ayat Dekhein" choose karein.
-
-7. Urdu Search
-Ab Surah ke Urdu naam aur Urdu lafz likh kar bhi search kar sakte hain.
-
-Baraye meharbani app ko update kar lein aur apna feedback zaroor dein, taake agli update aur behtar banayi ja sake.
+Is update mein code chhota aur tez kar diya gaya hai:
+- Naats, Bayanat, Islamic Books, Duas, Hadith, translations, reciters, 114 surahs, 30 paras aur tools/menu ki lists ab alag data files mein hain.
+- Pehli dafa update ke baad internet ON rakhein: data files khud download hokar phone par save ho jayengi (Downloads/QuranMajeedData folder mein). Us ke baad ye lists offline bhi chalengi.
+- Ek duplicate translation list hata di gayi hai. Saare features, saari naats (1,492), bayanat, books (75 collections), duas (152) pehle ki tarah maujood hain.
+- Social Media Support wala option pehle ki tarah nahi hai. Feedback ka option aur feedback number maujood hai.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.1
+Quran Majeed - Version 3.2.2
 Developed by All Technology Update
