@@ -1,13 +1,35 @@
 Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.2 aa gaya hai.
+Quran Majeed ka naya version 3.2.3 aa gaya hai.
 
-Is update mein code chhota aur tez kar diya gaya hai:
-- Naats, Bayanat, Islamic Books, Duas, Hadith, translations, reciters, 114 surahs, 30 paras aur tools/menu ki lists ab alag data files mein hain.
-- Pehli dafa update ke baad internet ON rakhein: data files khud download hokar phone par save ho jayengi (Downloads/QuranMajeedData folder mein). Us ke baad ye lists offline bhi chalengi.
-- Ek duplicate translation list hata di gayi hai. Saare features, saari naats (1,492), bayanat, books (75 collections), duas (152) pehle ki tarah maujood hain.
-- Social Media Support wala option pehle ki tarah nahi hai. Feedback ka option aur feedback number maujood hai.
+Is update mein Noor-e-Hidayat app se woh cheezein add ki gayi hain jo is tool mein nahi theen. Duplicate cheezein add nahi ki gayeen:
+
+NAATS: ab kul 55 collections, 5,254 naats. Is update mein 41 nayi collections aur 3,762 naats add hue. Naats ab language categories mein khulte hain: Urdu 2,989, Arabic 1,200, Pashto 311, Bengali 205, Sindhi 177, Malay 124, Indonesian 94, English 86, English/Arabic 46, Turkish 16, Punjabi 6.
+
+BAYANAT: ab kul 41 collections, 3,678 bayanat. Is update mein 29 nayi collections aur 2,215 bayanat add hue, jin mein Women bayanat aur Karbala bayanat bhi shamil hain. Bayanat bhi language categories (Urdu / English) mein khulte hain.
+
+AUDIO BOOKS: ab kul 222 entries, 18,459 audio tracks. Nayi hadith, seerat, qasas aur tafseer audio books add hui hain.
+
+SAHIH AL-BUKHARI (Arabic): mukammal 7,563 hadith add hain, 76 categories mein, 100-100 hadith ki list (Hadith 1-100, 101-200, ... aakhir mein 7501-7563), taake list freeze na ho.
+
+NAYE SURAH TRANSLATIONS (har ek 114 surah): Turkish, Turkish (Saad Al-Ghamdi), Indonesian, German (sirf tarjuma), Tamil, Malayalam, Swahili, Swahili (sirf tarjuma), Korean, Pashto (Mishary tilawat ke saath), Urdu Maududi (Mishary tilawat ke saath). Kul 11 naye translations.
+
+30 PARA TRANSLATIONS (audio books mein, har ek 30 para): Russian, Somali, Azerbaijani, Turkish Diyanet.
+
+NAYE FEATURES:
+1. Namaz Countdown - home screen par agli namaz aur baaki waqt.
+2. Last Played Resume - Continue Listening se wahin se shuru jahan chhoda tha.
+3. Favourite Reciter Save - Menu se apna pasandeeda qari save karein.
+4. Ayat WhatsApp Share - Ayat-ba-Ayat mein long-press karke ayat WhatsApp par bhejein.
+5. Daily Ayah Notification - roz subah 7 baje ek ayat (Menu se ON karein).
+6. Hifz Mode - ayat chhupa kar yaad karne ki practice.
+7. Urdu Search - Surah ke Urdu naam aur Urdu lafz se search.
+8. English Labels - Naats, Bayanat aur saari lists ke naam ab English mein announce honge.
+9. Fast Open - tool ab jaldi khulta hai; bari lists peeche background mein load hoti hain.
+
+ZAROORI: Pehli dafa update ke baad internet ON rakhein. Nayi data files (12 files) download hokar phone par save ho jayengi, phir offline bhi chalengi.
+Social Media Support wala option nahi hai. Feedback ka option aur number maujood hai.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.2
+Quran Majeed - Version 3.2.3
 Developed by All Technology Update

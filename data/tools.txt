@@ -12,9 +12,9 @@ T.moreMenu = {
 {label="40 Hadith (An-Nawawi)", action="showNawawiScreen", textSize="18sp", color="#3E2723", description=""},
 {label="Adhan Audio", action="showAzan", textSize="18sp", color="#00695C", description="Open Adhan recordings to play or download"},
 {label="6 Kalme / Iman / Namaz Audio", action="showKalimaImanScreen", textSize="18sp", color="#00695C", description="Six Kalimas, Iman e Mufassal, Iman e Mujmal, Namaz ka Sabaq aur Namaz e Janaza audio"},
-{label="📚 اسلامک بکس / Islam Books (Urdu, English, Arabic, Punjabi)", action="showUrduBooks", textSize="15sp", color="", description=""},
-{label="🔊 نعتیں / Naats (14 Collections)", action="showNaats", textSize="15sp", color="", description=""},
-{label="🎤 بیانات / Bayanat (12 Collections)", action="showBayanat", textSize="15sp", color="", description=""},
+{label="📚 Islam Books (Urdu, English, Arabic, Punjabi)", action="showUrduBooks", textSize="15sp", color="", description=""},
+{label="🔊 Naats (55 Collections)", action="showNaats", textSize="15sp", color="", description=""},
+{label="🎤 Bayanat (41 Collections)", action="showBayanat", textSize="15sp", color="", description=""},
 {label="🔎 Advanced Search", action="showAdvancedSearch", textSize="15sp", color="", description=""},
 {label="Menu", action="showSettings", textSize="18sp", color="", description=""},
 }

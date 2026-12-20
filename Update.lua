@@ -68,13 +68,13 @@ M.getThemeColors = function() return "#FFFFFF", "#000000" end
 M.applyWallpaper = function(view, bgColor) if view then view.setBackgroundColor(Color.parseColor(bgColor)) end end
 local function tr(text) return text end
 
--- ===== v3.2.2 data files: bari lists ab alag TXT files mein hain (GitHub data/ folder) =====
+-- ===== v3.2.3 data files: bari lists ab alag TXT files mein hain (GitHub data/ folder) =====
 -- Pehli dafa internet se download hokar phone par cache ho jati hain
 -- (Downloads/QuranMajeedData/). Us ke baad offline bhi cache se chalti hain.
 -- Agar pehli dafa internet na ho aur cache bhi na ho, to woh list khaali rahegi
 -- aur internet aane par dobara kholne se load ho jayegi. Jhoota dawa nahi.
 V25.DATA_BASE = "https://raw.githubusercontent.com/nomanshihzada-lang/Digital-Quran-Majeed/main/data/"
-V25.dataCacheDir = publicDownloadsRoot .. "/QuranMajeedData/"
+V25.dataCacheDir = publicDownloadsRoot .. "/QuranMajeedData-v323b/"
 pcall(function() if not File(V25.dataCacheDir).exists() then File(V25.dataCacheDir).mkdirs() end end)
 V25._dataCache = {}
 function V25.loadData(name)
@@ -96,15 +96,15 @@ end)
 if result == nil then
 pcall(function()
 local conn = URL(V25.DATA_BASE .. name).openConnection()
-pcall(function() conn.setConnectTimeout(15000) conn.setReadTimeout(30000) end)
+pcall(function() conn.setConnectTimeout(8000) conn.setReadTimeout(15000) end)
 local reader = BufferedReader(InputStreamReader(conn.getInputStream(), "UTF-8"))
 local parts = {} local line = reader.readLine()
 while line ~= nil do parts[#parts + 1] = line line = reader.readLine() end
 local txt = table.concat(parts, "\n")
 result = tryLoad(txt)
 if result ~= nil then
-local f = io.open(cachePath, "w")
-if f then f:write(txt) f:close() end
+local f = io.open(cachePath .. ".tmp", "w")
+if f then f:write(txt) f:close() pcall(function() File(cachePath .. ".tmp").renameTo(File(cachePath)) end) end
 end
 end)
 end
@@ -121,6 +121,35 @@ end
 V25.BOOKS = all
 return all
 end
+-- Fast open: download any missing data files in parallel background threads
+-- at startup, so Home opens at once and lists are ready when tapped.
+function V25.prefetchData()
+local names = {"reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
+for _, name in ipairs(names) do
+local cachePath = V25.dataCacheDir .. name
+if not File(cachePath).exists() then
+local n = name
+pcall(function()
+Thread(Runnable{run=function()
+pcall(function()
+local conn = URL(V25.DATA_BASE .. n).openConnection()
+conn.setConnectTimeout(8000) conn.setReadTimeout(20000)
+local reader = BufferedReader(InputStreamReader(conn.getInputStream(), "UTF-8"))
+local parts = {} local line = reader.readLine()
+while line ~= nil do parts[#parts + 1] = line line = reader.readLine() end
+reader.close()
+local txt = table.concat(parts, "\n")
+if txt ~= "" then
+local f = io.open(cachePath .. ".tmp", "w")
+if f then f:write(txt) f:close() File(cachePath .. ".tmp").renameTo(File(cachePath)) end
+end
+end)
+end}).start()
+end)
+end
+end
+end
+pcall(function() V25.prefetchData() end)
 
 pcall(function()
 if activity == nil and this ~= nil then activity = this end
@@ -281,11 +310,18 @@ return (string.gsub(tostring(t or ""), "%%(%x%x)", function(h) return string.cha
 end
 function V25.cleanName(f)
 local t = V25.urlDec(f)
-t = string.gsub(t, "%.mp3$", "")
+t = string.gsub(t, "%.[Mm][Pp]3$", "")
+t = string.gsub(t, "%.[Mm]4[Aa]$", "")
+t = string.gsub(t, "%.[Ww][Aa][Vv]$", "")
+-- English labels only: drop Urdu/Arabic/other non-English script from the
+-- spoken title. The real filename is kept separately for playback.
+t = string.gsub(t, "[\128-\255]+", " ")
 t = string.gsub(t, "[_%-]", " ")
+t = string.gsub(t, "[^%w%s%(%)%[%]%,%.%']", " ")
 t = string.gsub(t, "%s+", " ")
-t = string.gsub(t, "^%s+", "")
-t = string.gsub(t, "%s+$", "")
+t = string.gsub(t, "^[%s%(%)%[%]%,%.]+", "")
+t = string.gsub(t, "[%s%(%)%[%]%,%.]+$", "")
+if t == "" or not string.find(t, "%a") then t = "Audio Track" end
 return t
 end
 function V25.gregToJD(y, m, d)
@@ -812,7 +848,7 @@ prefs.edit().putInt("spotlightIndex", idx + 1).apply()
 return item
 end
 
--- ===== v3.2.2 additions (Namaz countdown, resume, favourite reciter,
+-- ===== v3.2.3 additions (Namaz countdown, resume, favourite reciter,
 -- WhatsApp ayah share, daily ayah notification, Urdu search) =====
 local V32 = {}
 V32.nextPrayerInfo = function(nowSec)
@@ -899,7 +935,7 @@ if not ayahText or ayahText == "" then
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 return
 end
-local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.2"
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.3"
 local ok = pcall(function()
 local i = Intent(Intent.ACTION_SEND)
 i.setType("text/plain")
@@ -966,23 +1002,41 @@ V32.surahNamesUrdu = _surahData.surahNamesUrdu or {}
 pcall(function() V32.applyFavouriteReciter() end)
 
 -- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
-V32.currentVersion = "3.2.2"
+V32.currentVersion = "3.2.3"
 V32.whatsNewFallback = [[Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.2 aa gaya hai. Is update mein code chhota aur tez kar diya gaya hai: naats, bayanat, books, duas aur translations ki bari lists ab alag data files mein hain, jo pehli dafa internet se download hokar phone par save ho jati hain, phir offline bhi chalti hain. Duplicate list bhi hata di gayi hai. Saare features pehle ki tarah maujood hain, jin mein ye 7 features bhi hain:
+Quran Majeed ka naya version 3.2.3 aa gaya hai.
 
+Is update mein Noor-e-Hidayat app se woh cheezein add ki gayi hain jo is tool mein nahi theen. Duplicate cheezein add nahi ki gayeen:
+
+NAATS: ab kul 55 collections, 5,254 naats. Is update mein 41 nayi collections aur 3,762 naats add hue. Naats ab language categories mein khulte hain: Urdu 2,989, Arabic 1,200, Pashto 311, Bengali 205, Sindhi 177, Malay 124, Indonesian 94, English 86, English/Arabic 46, Turkish 16, Punjabi 6.
+
+BAYANAT: ab kul 41 collections, 3,678 bayanat. Is update mein 29 nayi collections aur 2,215 bayanat add hue, jin mein Women bayanat aur Karbala bayanat bhi shamil hain. Bayanat bhi language categories (Urdu / English) mein khulte hain.
+
+AUDIO BOOKS: ab kul 222 entries, 18,459 audio tracks. Nayi hadith, seerat, qasas aur tafseer audio books add hui hain.
+
+SAHIH AL-BUKHARI (Arabic): mukammal 7,563 hadith add hain, 76 categories mein, 100-100 hadith ki list (Hadith 1-100, 101-200, ... aakhir mein 7501-7563), taake list freeze na ho.
+
+NAYE SURAH TRANSLATIONS (har ek 114 surah): Turkish, Turkish (Saad Al-Ghamdi), Indonesian, German (sirf tarjuma), Tamil, Malayalam, Swahili, Swahili (sirf tarjuma), Korean, Pashto (Mishary tilawat ke saath), Urdu Maududi (Mishary tilawat ke saath). Kul 11 naye translations.
+
+30 PARA TRANSLATIONS (audio books mein, har ek 30 para): Russian, Somali, Azerbaijani, Turkish Diyanet.
+
+NAYE FEATURES:
 1. Namaz Countdown - home screen par agli namaz aur baaki waqt.
-2. Last Played Resume - Continue Listening button se wahin se shuru jahan chhoda tha.
+2. Last Played Resume - Continue Listening se wahin se shuru jahan chhoda tha.
 3. Favourite Reciter Save - Menu se apna pasandeeda qari save karein.
 4. Ayat WhatsApp Share - Ayat-ba-Ayat mein long-press karke ayat WhatsApp par bhejein.
 5. Daily Ayah Notification - roz subah 7 baje ek ayat (Menu se ON karein).
 6. Hifz Mode - ayat chhupa kar yaad karne ki practice.
 7. Urdu Search - Surah ke Urdu naam aur Urdu lafz se search.
+8. English Labels - Naats, Bayanat aur saari lists ke naam ab English mein announce honge.
+9. Fast Open - tool ab jaldi khulta hai; bari lists peeche background mein load hoti hain.
 
-Note: pehli dafa update ke baad internet ON rakhein taake data files download ho jayein. Social Media Support wala option pehle ki tarah nahi hai. Feedback ka option aur number maujood hai.
+ZAROORI: Pehli dafa update ke baad internet ON rakhein. Nayi data files (12 files) download hokar phone par save ho jayengi, phir offline bhi chalengi.
+Social Media Support wala option nahi hai. Feedback ka option aur number maujood hai.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.2
+Quran Majeed - Version 3.2.3
 Developed by All Technology Update]]
 V32.shouldShowWhatsNew = function(lastSeen, current)
 return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
@@ -1438,7 +1492,7 @@ end)
 end
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.2.2", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.2"},
+{TextView, text="Quran Majeed v3.2.3", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.3"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -3072,37 +3126,60 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2.2
+local infoText = [[QURAN MAJEED v3.2.3
 
-WHAT'S NEW IN v3.2.2:
-* Namaz countdown: home screen par agli namaz ka naam,
+WHAT'S NEW IN v3.2.3:
+* Naats: kul 55 collections, 5,254 naats
+  (41 nayi collections, 3,762 naats add).
+  Language categories: Urdu 2,989, Arabic 1,200,
+  Pashto 311, Bengali 205, Sindhi 177, Malay 124,
+  Indonesian 94, English 86, English/Arabic 46,
+  Turkish 16, Punjabi 6.
+* Bayanat: kul 41 collections, 3,678 bayanat
+  (29 nayi collections, 2,215 bayanat add),
+  Women aur Karbala bayanat shamil.
+  Urdu / English categories mein khulte hain.
+* Audio Books: kul 222 entries, 18,459 tracks.
+* Sahih al-Bukhari (Arabic): mukammal 7,563
+  hadith, 76 categories mein 100-100 ki list.
+* 11 naye surah translations (har ek 114 surah):
+  Turkish, Turkish (Saad Al-Ghamdi), Indonesian,
+  German (sirf tarjuma), Tamil, Malayalam,
+  Swahili, Swahili (sirf tarjuma), Korean,
+  Pashto (Mishary), Urdu Maududi (Mishary).
+* 30 Para translations audio books mein:
+  Russian, Somali, Azerbaijani, Turkish Diyanet
+  (har ek 30 para).
+* Duplicate cheezein add nahi ki gayeen.
+* Namaz countdown: home screen par agli namaz,
   us ka waqt aur baaki reh jaane wala waqt.
-* Last played resume: Continue Listening button se wahin
-  se shuru karein jahan tilawat chhodi thi.
-* Favourite reciter save: Menu se apne pasandeeda qari
-  ko save karein, app khulne par wahi select milega.
-* Ayat WhatsApp share: Ayat-ba-Ayat mode mein ayat par
-  long-press karke ayat ka text WhatsApp par bhejein.
-* Daily Ayah notification: roz subah 7 baje ek ayat
-  notification mein (Menu se ON karein).
-* Hifz Mode: Ayat-ba-Ayat mode mein ayat ka text chhupa
-  kar yaad karne ki practice, long-press se ayat dekhein.
-* Urdu search: Surah ke Urdu naam aur Urdu lafz likh
-  kar bhi search kar sakte hain.
-* Update ke baad pehli dafa khulne par What's New ka
-  dialogue box aayega, OK dabane par dobara nahi aayega.
-* v3.2.2: announcement dialogue ka masla theek kar
-  diya gaya hai, update ke baad pehli dafa khulne par
-  dialogue zaroor aayega.
-* Social Media Support wala option hata diya gaya hai.
-  Feedback ka option aur number pehle ki tarah maujood hai.
+* Last played resume: Continue Listening se
+  wahin se shuru karein jahan tilawat chhodi thi.
+* Favourite reciter save: Menu se pasandeeda
+  qari save karein.
+* Ayat WhatsApp share: Ayat-ba-Ayat mein ayat
+  par long-press karke WhatsApp par bhejein.
+* Daily Ayah notification: roz subah 7 baje
+  ek ayat (Menu se ON karein).
+* Hifz Mode: ayat chhupa kar yaad practice.
+* Urdu search: Urdu naam / lafz se search.
+* English labels: Naats, Bayanat aur saari lists
+  ke naam English mein announce honge.
+* Fast open: tool jaldi khulta hai, bari lists
+  background mein load hoti hain.
+* Update ke baad pehli dafa What's New dialogue
+  aayega, OK dabane par dobara nahi aayega.
+* Pehli dafa internet ON rakhein: 12 data files
+  download hokar save ho jayengi, phir offline.
+* Social Media Support option nahi hai.
+  Feedback option aur number maujood hai.
 
 Quran Majeed mein Surah, Para, Ayat-ba-Ayat, Ruku aur
 Word-by-Word tilawat, mukhtalif qari aur tarjume, Hadith,
 daily duas, azan aur namaz times, digital tasbeeh,
 bookmarks, offline download aur search shamil hain.
 
-Quran Majeed - Version 3.2.2
+Quran Majeed - Version 3.2.3
 Developed by All Technology Update]]
 activity.setContentView(loadlayout{
 ScrollView, id="mainLayout", layout_width=-1, layout_height=-1, fillViewport=true, backgroundColor=bgColor,
@@ -3119,7 +3196,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.2.2 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2.3 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -3156,7 +3233,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.2 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.3 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
@@ -4234,9 +4311,9 @@ V25.startDateTick()
 V25.urduBookTracks = {}
 function V25.buildBookTracks()
 local t, base = {}, "https://archive.org/download/"
-local function pnames(pat, nf)
+local function pnames(pat, nf, off)
 local o = {}
-for k = 1, nf do o[#o + 1] = string.format(pat, k) end
+for k = 1, nf do o[#o + 1] = string.format(pat, k + (off or 0)) end
 return o
 end
 local function ssplit(str)
@@ -4259,7 +4336,7 @@ rest = ssplit(b.d)
 if b.pp or b.ss then for i, xn in ipairs(rest) do rest[i] = (b.pp or "") .. xn .. (b.ss or "") end end
 elseif b.f then rest = b.f
 elseif b.r then rest = SRCS[b.r]()
-elseif b.p then rest = pnames(b.p, b.nf)
+elseif b.p then rest = pnames(b.p, b.nf, b.off)
 elseif b.q then
 local qs = ssplit(b.q)
 for k = 1, b.nf do if qs[k] ~= "" then rest[k] = string.format(b.qp, k) .. qs[k] .. ".mp3" end end
@@ -4277,15 +4354,22 @@ if b.x2 then for _, xn in ipairs(b.x2) do names[#names + 1] = xn end end
 local n = #names
 for k = 1, n do
 local f = names[k]
-t[#t + 1] = {book = b.n, lang = b.l, cat = b.c or "book", title = (b.t and ("Surah " .. k .. " of " .. n)) or (k .. ". " .. V25.cleanName(f)),
-en = b.l .. " - Part " .. k .. "/" .. n,
+t[#t + 1] = {book = b.n, lang = b.l, grp = b.g or b.l or "Urdu", cat = b.c or "book", title = (b.t and ("Surah " .. k .. " of " .. n)) or ((k + (b.off or 0)) .. ". " .. V25.cleanName(f)),
+en = b.l .. " - Part " .. (k + (b.off or 0)) .. "/" .. (n + (b.off or 0)),
 audio = base .. b.i .. "/" .. urlEncodeBytes((b.ow and (f:sub(-4) == ".mp3" and f or (f .. ((b.ow2 and b.ow2:find("," .. k .. ",", 1, true)) and "-owaisQadri-owaisQadri.mp3" or "-owaisQadri.mp3")))) or f), src = "archive.org (" .. b.i .. ")",
 cacheKey = "bk_" .. b.s .. "_" .. string.format("%03d", k)}
 end
 end
 V25.urduBookTracks = t
 end
-V25.buildBookTracks()
+-- Tracks are built lazily on first Books/Naats/Bayanat/Search open,
+-- not at startup, so the tool opens fast.
+function V25.ensureBookTracks()
+if not V25.urduBookTracks or #V25.urduBookTracks == 0 then V25.buildBookTracks() end
+if not V25.urduBookTracks or #V25.urduBookTracks == 0 then
+V25._dataCache = {} V25.BOOKS = {} V25.buildBookTracks()
+end
+end
 function V25.bookLangRank(lg)
 local r = {Urdu=1, Hindi=2, English=3, Arabic=4, Punjabi=5, Chinese=6}
 return r[lg] or 9
@@ -4376,7 +4460,7 @@ box.addView(tv)
 return tv
 end
 function showUrduBooks()
-if not V25.urduBookTracks or #V25.urduBookTracks == 0 then V25._dataCache = {} V25.BOOKS = {} V25.buildBookTracks() end
+V25.ensureBookTracks()
 screen = "urdubooks"
 M.stopPlayer()
 duaListOverride = nil
@@ -4388,7 +4472,7 @@ activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor,
 {LinearLayout, orientation=0, padding="10dp", backgroundColor="#00897B", layout_width=-1, gravity="center_vertical",
 {Button, text="< Back", onClick=function() safeRun("backToHome", showHome) end},
-{TextView, text="📚 اسلامک بکس - Islam Books", textSize="16sp", typeface=Typeface.DEFAULT_BOLD, layout_marginLeft="10dp", textColor=-1}
+{TextView, text="📚 Islam Books", textSize="16sp", typeface=Typeface.DEFAULT_BOLD, layout_marginLeft="10dp", textColor=-1}
 },
 {TextView, text="Islamic kitaabein - Urdu / English / Arabic. Quran ke surah-wise tarjume (25+ aawazein) ab Quran player ke Translations mein hain. Naatein aur Bayanat More menu mein hain.", textSize="12sp", textColor=textColor, padding="10dp"},
 {ScrollView, layout_width=-1, layout_height=0, layout_weight=1,
@@ -4406,7 +4490,7 @@ end)
 if not ok then showErrorDialog("Islam Books screen error", err) end
 end
 function showBookCatScreen(cat)
-if not V25.urduBookTracks or #V25.urduBookTracks == 0 then V25._dataCache = {} V25.BOOKS = {} V25.buildBookTracks() end
+V25.ensureBookTracks()
 screen = "bookcat"
 M.stopPlayer()
 duaListOverride = nil
@@ -4414,7 +4498,7 @@ V25.duaBackFn = nil
 local ok, err = pcall(function()
 local bgColor, textColor = M.getThemeColors()
 V25.uiTextColor = textColor
-local catName = (cat == "naat") and "Naats / نعتیں (Naat Collections)" or "Bayanat / بیانات (Bayan Collections)"
+local catName = (cat == "naat") and "Naats (55 Collections)" or "Bayanat (41 Collections)"
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor,
 {LinearLayout, orientation=0, padding="10dp", backgroundColor="#00897B", layout_width=-1, gravity="center_vertical",
@@ -4427,11 +4511,49 @@ LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1,
 }
 })
 M.applyWallpaper(mainLayout, bgColor)
+local groups, gseen, gcount, gcoll = {}, {}, {}, {}
+for _, t in ipairs(V25.urduBookTracks or {}) do
+if t.cat == cat then
+local g = t.grp or t.lang or "Urdu"
+if not gseen[g] then gseen[g] = true table.insert(groups, g) gcount[g] = 0 gcoll[g] = {} end
+gcount[g] = gcount[g] + 1
+gcoll[g][t.book] = true
+end
+end
+table.sort(groups)
+if #groups == 0 then V25.uiRow(booksBox, "Koi audio available nahi", "", function() end) return end
+for _, g in ipairs(groups) do
+local nc = 0 for _ in pairs(gcoll[g]) do nc = nc + 1 end
+V25.uiRow(booksBox, "🗂 " .. tostring(g) .. " Category", tostring(nc) .. " collections, " .. tostring(gcount[g]) .. " tracks - tap karein", function() showBookGroupScreen(cat, g) end)
+end
+end)
+if not ok then showErrorDialog("Category screen error", err) end
+end
+
+function showBookGroupScreen(cat, grp)
+screen = "bookgroup"
+M.stopPlayer()
+duaListOverride = nil
+V25.duaBackFn = nil
+local ok, err = pcall(function()
+local bgColor, textColor = M.getThemeColors()
+V25.uiTextColor = textColor
+activity.setContentView(loadlayout{
+LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor,
+{LinearLayout, orientation=0, padding="10dp", backgroundColor="#00897B", layout_width=-1, gravity="center_vertical",
+{Button, text="< Categories", onClick=function() safeRun("backToCats", function() showBookCatScreen(cat) end) end},
+{TextView, text="🗂 " .. tostring(grp), textSize="16sp", typeface=Typeface.DEFAULT_BOLD, layout_marginLeft="10dp", textColor=-1}
+},
+{TextView, text="Kisi bhi collection par tap karein.", textSize="12sp", textColor=textColor, padding="10dp"},
+{ScrollView, layout_width=-1, layout_height=0, layout_weight=1,
+{LinearLayout, id="booksBox", orientation=1, layout_width=-1, layout_height=-2}
+}
+})
+M.applyWallpaper(mainLayout, bgColor)
 local books, seen = {}, {}
 for _, t in ipairs(V25.urduBookTracks or {}) do
-if t.cat == cat and not seen[t.book] then seen[t.book] = true table.insert(books, t.book) end
+if t.cat == cat and (t.grp or t.lang) == grp and not seen[t.book] then seen[t.book] = true table.insert(books, t.book) end
 end
-if #books == 0 then V25.uiRow(booksBox, "Koi audio available nahi", "", function() end) return end
 for _, bk in ipairs(books) do
 local n = V25.bookPartsCount(bk)
 V25.uiRow(booksBox, "📖 " .. tostring(bk), tostring(n) .. " parts - tap karein", function() showUrduBookEpisodes(bk) end)
@@ -4523,6 +4645,7 @@ end
 end
 end)
 pcall(function()
+V25.ensureBookTracks()
 for _, t in ipairs(V25.urduBookTracks or {}) do
 local hay = tostring(t.book or "") .. " " .. tostring(t.title or "")
 if V25.norm(hay):find(qn, 1, true) then
