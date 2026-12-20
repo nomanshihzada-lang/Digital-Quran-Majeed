@@ -68,13 +68,15 @@ M.getThemeColors = function() return "#FFFFFF", "#000000" end
 M.applyWallpaper = function(view, bgColor) if view then view.setBackgroundColor(Color.parseColor(bgColor)) end end
 local function tr(text) return text end
 
--- ===== v3.2.3 data files: bari lists ab alag TXT files mein hain (GitHub data/ folder) =====
+-- ===== v3.2.4 data files: bari lists ab alag TXT files mein hain (GitHub data/ folder) =====
 -- Pehli dafa internet se download hokar phone par cache ho jati hain
 -- (Downloads/QuranMajeedData/). Us ke baad offline bhi cache se chalti hain.
 -- Agar pehli dafa internet na ho aur cache bhi na ho, to woh list khaali rahegi
 -- aur internet aane par dobara kholne se load ho jayegi. Jhoota dawa nahi.
 V25.DATA_BASE = "https://raw.githubusercontent.com/nomanshihzada-lang/Digital-Quran-Majeed/main/data/"
 V25.dataCacheDir = publicDownloadsRoot .. "/QuranMajeedData-v323b/"
+V25.oldDataCacheDir = publicDownloadsRoot .. "/QuranMajeedData/"
+V25._dataStale = false
 pcall(function() if not File(V25.dataCacheDir).exists() then File(V25.dataCacheDir).mkdirs() end end)
 V25._dataCache = {}
 function V25.loadData(name)
@@ -93,6 +95,16 @@ pcall(function()
 local f = io.open(cachePath, "r")
 if f then local txt = f:read("*a") f:close() result = tryLoad(txt) end
 end)
+if result == nil then
+-- v3.2.4 crash fix: purani cache (v3.2.2) se foran kholo, network par
+-- main thread ko mat roko. Nayi files ek hi background thread mein
+-- ahista ahista aa jayengi, agli dafa wohi chalengi.
+pcall(function()
+local f = io.open(V25.oldDataCacheDir .. name, "r")
+if f then local txt = f:read("*a") f:close() result = tryLoad(txt) end
+end)
+if result ~= nil then V25._dataStale = true end
+end
 if result == nil then
 pcall(function()
 local conn = URL(V25.DATA_BASE .. name).openConnection()
@@ -121,16 +133,21 @@ end
 V25.BOOKS = all
 return all
 end
--- Fast open: download any missing data files in parallel background threads
--- at startup, so Home opens at once and lists are ready when tapped.
-function V25.prefetchData()
-local names = {"reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
-for _, name in ipairs(names) do
-local cachePath = V25.dataCacheDir .. name
-if not File(cachePath).exists() then
-local n = name
+-- v3.2.4 crash fix: v3.2.3 mein 12 parallel background threads thay aur
+-- saath main thread bhi wohi files download kar raha tha. Jieshuo/AndroLua
+-- ka Lua ek hi waqt mein itne threads ke liye safe nahi, is liye tool
+-- "not responding" ho kar band ho jata tha. Ab sirf EK background thread,
+-- ek ek file, home khulne ke baad. Koi parallel thread nahi.
+function V25.refreshDataBackground()
+if V25._refreshStarted then return end
+V25._refreshStarted = true
 pcall(function()
 Thread(Runnable{run=function()
+pcall(function() Thread.sleep(3000) end)
+local names = {"reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
+for _, n in ipairs(names) do
+local cachePath = V25.dataCacheDir .. n
+if not File(cachePath).exists() then
 pcall(function()
 local conn = URL(V25.DATA_BASE .. n).openConnection()
 conn.setConnectTimeout(8000) conn.setReadTimeout(20000)
@@ -140,16 +157,16 @@ while line ~= nil do parts[#parts + 1] = line line = reader.readLine() end
 reader.close()
 local txt = table.concat(parts, "\n")
 if txt ~= "" then
-local f = io.open(cachePath .. ".tmp", "w")
-if f then f:write(txt) f:close() File(cachePath .. ".tmp").renameTo(File(cachePath)) end
+local tmpPath = cachePath .. ".bg.tmp"
+local f = io.open(tmpPath, "w")
+if f then f:write(txt) f:close() File(tmpPath).renameTo(File(cachePath)) end
 end
 end)
+end
+end
 end}).start()
 end)
 end
-end
-end
-pcall(function() V25.prefetchData() end)
 
 pcall(function()
 if activity == nil and this ~= nil then activity = this end
@@ -848,7 +865,7 @@ prefs.edit().putInt("spotlightIndex", idx + 1).apply()
 return item
 end
 
--- ===== v3.2.3 additions (Namaz countdown, resume, favourite reciter,
+-- ===== v3.2.4 additions (Namaz countdown, resume, favourite reciter,
 -- WhatsApp ayah share, daily ayah notification, Urdu search) =====
 local V32 = {}
 V32.nextPrayerInfo = function(nowSec)
@@ -935,7 +952,7 @@ if not ayahText or ayahText == "" then
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 return
 end
-local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.3"
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.4"
 local ok = pcall(function()
 local i = Intent(Intent.ACTION_SEND)
 i.setType("text/plain")
@@ -1002,10 +1019,10 @@ V32.surahNamesUrdu = _surahData.surahNamesUrdu or {}
 pcall(function() V32.applyFavouriteReciter() end)
 
 -- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
-V32.currentVersion = "3.2.3"
+V32.currentVersion = "3.2.4"
 V32.whatsNewFallback = [[Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.3 aa gaya hai.
+Quran Majeed ka naya version 3.2.4 aa gaya hai.
 
 Is update mein Noor-e-Hidayat app se woh cheezein add ki gayi hain jo is tool mein nahi theen. Duplicate cheezein add nahi ki gayeen:
 
@@ -1030,13 +1047,13 @@ NAYE FEATURES:
 6. Hifz Mode - ayat chhupa kar yaad karne ki practice.
 7. Urdu Search - Surah ke Urdu naam aur Urdu lafz se search.
 8. English Labels - Naats, Bayanat aur saari lists ke naam ab English mein announce honge.
-9. Fast Open - tool ab jaldi khulta hai; bari lists peeche background mein load hoti hain.
+9. Fast Open + Crash Fix - v3.2.3 mein tool khulte hi band ho jata tha, woh masla theek kar diya hai. Ab tool foran khulta hai aur nayi data files peeche ahista ahista download hoti hain.
 
 ZAROORI: Pehli dafa update ke baad internet ON rakhein. Nayi data files (12 files) download hokar phone par save ho jayengi, phir offline bhi chalengi.
 Social Media Support wala option nahi hai. Feedback ka option aur number maujood hai.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.3
+Quran Majeed - Version 3.2.4
 Developed by All Technology Update]]
 V32.shouldShowWhatsNew = function(lastSeen, current)
 return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
@@ -1492,7 +1509,7 @@ end)
 end
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.2.3", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.3"},
+{TextView, text="Quran Majeed v3.2.4", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.4"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -3126,9 +3143,9 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2.3
+local infoText = [[QURAN MAJEED v3.2.4
 
-WHAT'S NEW IN v3.2.3:
+WHAT'S NEW IN v3.2.4:
 * Naats: kul 55 collections, 5,254 naats
   (41 nayi collections, 3,762 naats add).
   Language categories: Urdu 2,989, Arabic 1,200,
@@ -3165,8 +3182,9 @@ WHAT'S NEW IN v3.2.3:
 * Urdu search: Urdu naam / lafz se search.
 * English labels: Naats, Bayanat aur saari lists
   ke naam English mein announce honge.
-* Fast open: tool jaldi khulta hai, bari lists
-  background mein load hoti hain.
+* Crash fix: v3.2.3 khulte hi band ho jata tha,
+  woh theek hai. Tool foran khulta hai, nayi
+  data files peeche ek ek karke aati hain.
 * Update ke baad pehli dafa What's New dialogue
   aayega, OK dabane par dobara nahi aayega.
 * Pehli dafa internet ON rakhein: 12 data files
@@ -3179,7 +3197,7 @@ Word-by-Word tilawat, mukhtalif qari aur tarjume, Hadith,
 daily duas, azan aur namaz times, digital tasbeeh,
 bookmarks, offline download aur search shamil hain.
 
-Quran Majeed - Version 3.2.3
+Quran Majeed - Version 3.2.4
 Developed by All Technology Update]]
 activity.setContentView(loadlayout{
 ScrollView, id="mainLayout", layout_width=-1, layout_height=-1, fillViewport=true, backgroundColor=bgColor,
@@ -3196,7 +3214,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.2.3 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2.4 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -3233,7 +3251,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.3 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.4 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
@@ -4365,10 +4383,9 @@ end
 -- Tracks are built lazily on first Books/Naats/Bayanat/Search open,
 -- not at startup, so the tool opens fast.
 function V25.ensureBookTracks()
+-- v3.2.4: sirf ek dafa build. Pehle khaali hone par cache saaf karke
+-- dobara poora build + download hota tha, jo screen freeze karta tha.
 if not V25.urduBookTracks or #V25.urduBookTracks == 0 then V25.buildBookTracks() end
-if not V25.urduBookTracks or #V25.urduBookTracks == 0 then
-V25._dataCache = {} V25.BOOKS = {} V25.buildBookTracks()
-end
 end
 function V25.bookLangRank(lg)
 local r = {Urdu=1, Hindi=2, English=3, Arabic=4, Punjabi=5, Chinese=6}
@@ -4669,3 +4686,4 @@ end
 end
 safeRun("App start - Home screen", showHome)
 pcall(function() V32.checkWhatsNew() end)
+pcall(function() V25.refreshDataBackground() end)
