@@ -1,8 +1,8 @@
 Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.5 aa gaya hai.
+Quran Majeed ka naya version 3.2.6 aa gaya hai.
 
-SPEED FIX: tool khulne mein jo time lag raha tha woh theek kar diya hai. Ab khulte waqt network download tool ko nahi rokega, background kaam home khulne ke baad ahista hoga, aur naat/bayan lists bhi tez banengi.
+FAST OPEN FIX: tool khulne mein 20-30 second lag rahe thay, woh theek kar diya hai. Ab Home screen sab se pehle khulti hai. Prayer times, reciters list, data files aur permission ka kaam Home khulne ke baad ahista ahista hota hai, khulte waqt koi network kaam tool ko nahi rokega.
 
 Is update mein Noor-e-Hidayat app se woh cheezein add ki gayi hain jo is tool mein nahi theen. Duplicate cheezein add nahi ki gayeen:
 
@@ -33,5 +33,5 @@ ZAROORI: Pehli dafa update ke baad internet ON rakhein. Nayi data files (12 file
 Social Media Support wala option nahi hai. Feedback ka option aur number maujood hai.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.5
+Quran Majeed - Version 3.2.6
 Developed by All Technology Update

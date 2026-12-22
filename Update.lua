@@ -20,6 +20,24 @@ import "android.text.TextWatcher"
 import "android.speech.RecognizerIntent"
 import "java.util.Calendar"
 import "java.util.TimeZone"
+-- v3.2.6 HOME-FIRST STARTUP: pehle loading/Home screen dikhao, phir
+-- baaki saara setup handler ke zariye chalao. Pehle poori 248KB file
+-- execute hoti thi, phir aakhir mein Home banta tha, aur saath prayer/
+-- reciters/whats-new/data-refresh network threads Lua lock pakad kar
+-- UI aur TalkBack ko 20-30 second tak roke rakhte thay.
+local _v326Handler = nil
+local _v326T0 = 0
+pcall(function()
+if activity == nil and this ~= nil then activity = this end
+_v326Handler = Handler(Looper.getMainLooper())
+pcall(function() _v326T0 = luajava.bindClass("java.lang.System").currentTimeMillis() end)
+activity.setContentView(loadlayout{
+LinearLayout, orientation=1, layout_width=-1, layout_height=-1, gravity="center", padding="24dp", backgroundColor="#FFFFFF",
+{TextView, text="Quran Majeed v3.2.6", textSize="26sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", textColor="#1B5E20", contentDescription="Quran Majeed, version 3.2.6"},
+{TextView, text="Loading, please wait", textSize="16sp", gravity="center", layout_marginTop="12dp", textColor="#000000", contentDescription="Loading, please wait"}
+})
+end)
+local function V25_mainInit()
 local mp = nil
 local screen = "home"
 local currentIndex = 1
@@ -51,15 +69,10 @@ local handler = Handler(Looper.getMainLooper())
 local updateTask = nil
 local publicDownloadsRoot = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath()
 local downloadDir = publicDownloadsRoot .. "/Quran_Files/"
-if not File(downloadDir).exists() then File(downloadDir).mkdirs() end
 local duaAudioDir = publicDownloadsRoot .. "/Dua_Audio/"
-if not File(duaAudioDir).exists() then File(duaAudioDir).mkdirs() end
 local bookAudioDir = publicDownloadsRoot .. "/Islam_Books/"
-if not File(bookAudioDir).exists() then File(bookAudioDir).mkdirs() end
 local paraAudioDir = publicDownloadsRoot .. "/Para_Audio/"
-if not File(paraAudioDir).exists() then File(paraAudioDir).mkdirs() end
 local azanAudioDir = publicDownloadsRoot .. "/Azan_Audio/"
-if not File(azanAudioDir).exists() then File(azanAudioDir).mkdirs() end
 local duaMp = nil
 local appColorStr = "#1B5E20"
 local M = {}
@@ -77,7 +90,11 @@ V25.DATA_BASE = "https://raw.githubusercontent.com/nomanshihzada-lang/Digital-Qu
 V25.dataCacheDir = publicDownloadsRoot .. "/QuranMajeedData-v323b/"
 V25.oldDataCacheDir = publicDownloadsRoot .. "/QuranMajeedData/"
 V25._dataStale = false
-pcall(function() if not File(V25.dataCacheDir).exists() then File(V25.dataCacheDir).mkdirs() end end)
+local function ensureQuranDirs()
+for _, d in ipairs({downloadDir, duaAudioDir, bookAudioDir, paraAudioDir, azanAudioDir, V25.dataCacheDir}) do
+pcall(function() if not File(d).exists() then File(d).mkdirs() end end)
+end
+end
 V25._dataCache = {}
 function V25.loadData(name)
 if V25._dataCache[name] ~= nil then return V25._dataCache[name] end
@@ -105,7 +122,7 @@ if f then local txt = f:read("*a") f:close() result = tryLoad(txt) end
 end)
 if result ~= nil then V25._dataStale = true end
 end
--- v3.2.5 speed fix: cache miss par main thread par synchronous network
+-- v3.2.5/3.2.6 speed fix: cache miss par main thread par synchronous network
 -- download NAHI hoga. Pehle har missing file par 8-15 second tak tool
 -- ruka rehta tha, yahi open-time lag ki sab se bari wajah thi. Ab list
 -- khaali wapas aati hai aur ek hi background thread (refreshDataBackground)
@@ -134,14 +151,13 @@ V25._refreshStarted = true
 pcall(function()
 Thread(Runnable{run=function()
 pcall(function() Thread.currentThread():setPriority(Thread.MIN_PRIORITY) end)
-pcall(function() Thread.sleep(8000) end)
 local names = {"reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
 for _, n in ipairs(names) do
 local cachePath = V25.dataCacheDir .. n
 if not File(cachePath).exists() then
 pcall(function()
 local conn = URL(V25.DATA_BASE .. n).openConnection()
-conn.setConnectTimeout(8000) conn.setReadTimeout(20000)
+conn.setConnectTimeout(5000) conn.setReadTimeout(10000)
 local reader = BufferedReader(InputStreamReader(conn.getInputStream(), "UTF-8"))
 local parts = {} local line = reader.readLine()
 while line ~= nil do parts[#parts + 1] = line line = reader.readLine() end
@@ -441,7 +457,7 @@ run=function()
 local function tryEndpoint(urlStr)
 local ok, res = pcall(function()
 local conn = URL(urlStr).openConnection()
-conn.setConnectTimeout(10000) conn.setReadTimeout(15000)
+conn.setConnectTimeout(4000) conn.setReadTimeout(6000)
 local reader = BufferedReader(InputStreamReader(conn.getInputStream()))
 local out = "" local line = reader.readLine()
 while line do out = out..line line = reader.readLine() end
@@ -510,7 +526,7 @@ end
 M.fetchRecitersFromAPI = function()
 local ok, jsonStr = pcall(function()
 local conn = URL("https://www.mp3quran.net/api/v3/reciters?language=eng").openConnection()
-conn.setConnectTimeout(8000) conn.setReadTimeout(15000)
+conn.setConnectTimeout(5000) conn.setReadTimeout(8000)
 local reader = BufferedReader(InputStreamReader(conn.getInputStream()))
 local res = "" local line = reader.readLine()
 while line do res = res..line line = reader.readLine() end
@@ -582,8 +598,10 @@ end
 local savedReciterName = prefs.getString("lastReciterName", "")
 currentReciter = M.findReciterIndexByName(savedReciterName)
 local lastPlayedReciter = currentReciter
+M.refreshRecitersBackground = function()
+if prefs.getString("lastRecitersFetchDate", "") == os.date("%Y-%m-%d") then return end
 Thread(Runnable{run=function()
-pcall(function() Thread.sleep(6000) end)
+pcall(function() Thread.currentThread():setPriority(Thread.MIN_PRIORITY) end)
 local liveList = M.fetchRecitersFromAPI()
 if liveList then
 local previouslySelectedName = (prefs.getString("favouriteReciterName", "") ~= "" and prefs.getString("favouriteReciterName", "")) or (reciters[currentReciter] and reciters[currentReciter].name or "")
@@ -593,23 +611,54 @@ for _, r in ipairs(M.withoutPinnedDuplicates(liveList)) do table.insert(merged, 
 handler.post(Runnable{run=function()
 reciters = merged
 M.saveRecitersCache(liveList)
+pcall(function() prefs.edit().putString("lastRecitersFetchDate", os.date("%Y-%m-%d")).apply() end)
 currentReciter = M.findReciterIndexByName(previouslySelectedName)
 end})
 end
 end}).start()
+end
 local _surahData = V25.loadData("surahs-paras.txt") or {}
 local surahNames = _surahData.surahNames or _recData.surahNames or {}
 local paraSurahStart = _surahData.paraSurahStart or {}
 local paraFirstAyah = _surahData.paraFirstAyah or {}
 local surahAyahCounts = _surahData.surahAyahCounts or {}
-local _transData = V25.loadData("translations.txt") or {}
-local URLBASES = _transData.urlBases or {}
+-- v3.2.6: translations.txt (92KB) Home ke liye zaroori nahi, is liye
+-- startup par load/parse nahi hota. Pehli dafa jab tarjuma/player/
+-- settings khulega tab ensureTranslations() load karega.
+local _transData = nil
+local URLBASES = {}
+local V25_TRANSLATION_LABELS = {}
+local V25_KZ = ""
+local HUS, IRS = "", ""
+function V25.ensureTranslations()
+if _transData then return _transData end
+_transData = V25.loadData("translations.txt") or {}
+URLBASES = _transData.urlBases or {}
+V25.items = _transData.items or V25.items
+V25.files = _transData.files or V25.files
+V25.qariItems = _transData.qariItems or V25.qariItems
+V25.qariFiles = _transData.qariFiles or V25.qariFiles
+V25.modes = _transData.modes or {}
+V25_TRANSLATION_LABELS = {}
+for _, _l in ipairs(_transData.labels or {}) do table.insert(V25_TRANSLATION_LABELS, _l) end
+V25_KZ = _transData.kz or ""
+HUS = _transData.hus or ""
+IRS = _transData.irs or ""
+for _, q in ipairs(_transData.urduNew or {}) do
+V25.qariItems[q.k] = q.i
+V25.qariFiles[q.k] = q.n or (q.us and V25.mkUSufFiles(q.us, q.tail)) or (q.fn == "hindi" and M.hindiTranslationFiles()) or (q.suf and q.suf:find("%%02d") and V25.mkPFiles(q.suf)) or V25.mkQFiles(q.suf, q.pre)
+V25.modes[q.l] = {kind="qari", key=q.k, label=q.lb or ("Urdu Tarjuma: " .. q.l .. " (poora surah)")}
+table.insert(V25_TRANSLATION_LABELS, q.l)
+end
+return _transData
+end
 local _lazyCache = {}
 M.urduTranslationFiles = function()
 if not _lazyCache.urdu then local t = V25.loadData("translations.txt") _lazyCache.urdu = (t and t.urdu) or {} end
 return _lazyCache.urdu
 end
 M.buildUrduSurahUrl = function(surahIdx)
+V25.ensureTranslations()
 local fn = M.urduTranslationFiles()[surahIdx]
 if not fn then return nil end
 return URLBASES.urdu .. fn:gsub(" ", "%%20")
@@ -622,6 +671,7 @@ if not _lazyCache.hindi then local t = V25.loadData("translations.txt") _lazyCac
 return _lazyCache.hindi
 end
 M.buildHindiSurahUrl = function(surahIdx)
+V25.ensureTranslations()
 local fn = M.hindiTranslationFiles()[surahIdx]
 if not fn then return nil end
 return URLBASES.hindi .. urlEncodeBytes(fn)
@@ -637,21 +687,22 @@ if not _lazyCache.english then local t = V25.loadData("translations.txt") _lazyC
 return _lazyCache.english
 end
 M.buildEnglishSurahUrl = function(surahIdx)
+V25.ensureTranslations()
 local fn = M.englishTranslationFiles()[surahIdx]
 if not fn then return nil end
 return URLBASES.english .. urlEncodeBytes(fn)
 end
 M.buildSindhiSurahUrl = function(surahIdx)
+V25.ensureTranslations()
 local fn = M.hindiTranslationFiles()[surahIdx]
 if not fn then return nil end
 return URLBASES.sindhi .. urlEncodeBytes(fn)
 end
-do local _t = V25.loadData("translations.txt") if _t then V25.items = _t.items or V25.items V25.files = _t.files or V25.files V25.qariItems = _t.qariItems or V25.qariItems V25.qariFiles = _t.qariFiles or V25.qariFiles end end
-V25.modes = _transData.modes or {}
 local function v25UrlEncodeBytes(str)
 return (str:gsub("[^%w%-%.%_%~]", function(c) return string.format("%%%02X", string.byte(c)) end))
 end
 M.buildV25WholeTrack = function(mode, surahIdx)
+V25.ensureTranslations()
 local cfg = V25.modes[mode]
 if not cfg or surahIdx < 1 or surahIdx > 114 then return nil, nil end
 local files, item
@@ -666,8 +717,6 @@ local url = "https://archive.org/download/" .. item .. "/" .. v25UrlEncodeBytes(
 local pathName = "v27_" .. cfg.key .. "_surah_" .. string.format("%03d", surahIdx) .. ".mp3"
 return url, pathName
 end
-local V25_TRANSLATION_LABELS = {}
-for _, _l in ipairs(_transData.labels or {}) do table.insert(V25_TRANSLATION_LABELS, _l) end
 function V25.mkQFiles(suf, pre)
 local t = {}
 for i = 1, 114 do t[tostring(i)] = (pre or "") .. string.format("%03d", i) .. suf end
@@ -683,20 +732,10 @@ local t = {}
 for i = 1, 30 do t[tostring(i)] = string.format(pre, i) end
 return t
 end
-V25_KZ = _transData.kz or ""
 function V25.mkKZFiles()
 local t={} local i=1
 for x in string.gmatch(V25_KZ,"[^|]+") do t[tostring(i)]=string.format("%03d",i).."Surah"..x..".mp3" i=i+1 end
 t["1"]="001 Surah Fatiha.mp3" return t end
-local HUS = _transData.hus or ""
-local IRS = _transData.irs or ""
-local V25_URDU_NEW = (function() local t = V25.loadData("translations.txt") return (t and t.urduNew) or {} end)()
-for _, q in ipairs(V25_URDU_NEW) do
-V25.qariItems[q.k] = q.i
-V25.qariFiles[q.k] = q.n or (q.us and V25.mkUSufFiles(q.us, q.tail)) or (q.fn == "hindi" and M.hindiTranslationFiles()) or (q.suf and q.suf:find("%%02d") and V25.mkPFiles(q.suf)) or V25.mkQFiles(q.suf, q.pre)
-V25.modes[q.l] = {kind="qari", key=q.k, label=q.lb or ("Urdu Tarjuma: " .. q.l .. " (poora surah)")}
-table.insert(V25_TRANSLATION_LABELS, q.l)
-end
 local farsiVoice = prefs.getString("farsiAyahVoice", "Fooladvand")
 M.saveFarsiVoice = function(v)
 farsiVoice = v
@@ -719,7 +758,6 @@ translationMode = v
 prefs.edit().putString("translationMode", v).apply()
 end
 local ayahAudioDir = duaAudioDir:gsub("Dua_Audio", "Ayah_Audio")
-if not File(ayahAudioDir).exists() then File(ayahAudioDir).mkdirs() end
 M.buildAyahUrl = function(surahIdx, ayahNum)
 return "https://everyayah.com/data/Alafasy_128kbps/" .. string.format("%03d%03d", surahIdx, ayahNum) .. ".mp3"
 end
@@ -783,6 +821,7 @@ conn.setConnectTimeout(10000)
 conn.setReadTimeout(15000)
 conn.setInstanceFollowRedirects(true)
 inStream = conn.getInputStream()
+local _parent = File(destPath).getParentFile() if _parent and not _parent.exists() then _parent.mkdirs() end
 outStream = FileOutputStream(destPath)
 local usedUtil = pcall(function() LuaUtil.copyFile(inStream, outStream) end)
 if not usedUtil then
@@ -946,7 +985,7 @@ if not ayahText or ayahText == "" then
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 return
 end
-local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.5"
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.6"
 local ok = pcall(function()
 local i = Intent(Intent.ACTION_SEND)
 i.setType("text/plain")
@@ -1013,12 +1052,12 @@ V32.surahNamesUrdu = _surahData.surahNamesUrdu or {}
 pcall(function() V32.applyFavouriteReciter() end)
 
 -- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
-V32.currentVersion = "3.2.5"
+V32.currentVersion = "3.2.6"
 V32.whatsNewFallback = [[Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.5 aa gaya hai.
+Quran Majeed ka naya version 3.2.6 aa gaya hai.
 
-SPEED FIX: tool khulne mein jo time lag raha tha woh theek kar diya hai. Ab khulte waqt network download tool ko nahi rokega, background kaam bhi home khulne ke baad ahista hoga.
+FAST OPEN FIX: tool khulne mein 20-30 second lag rahe thay, woh theek kar diya hai. Ab Home screen sab se pehle khulti hai, aur prayer times, reciters aur data files ka kaam Home khulne ke baad ahista ahista hota hai. Khulte waqt koi network kaam tool ko nahi rokega.
 
 Is update mein Noor-e-Hidayat app se woh cheezein add ki gayi hain jo is tool mein nahi theen. Duplicate cheezein add nahi ki gayeen:
 
@@ -1049,7 +1088,7 @@ ZAROORI: Pehli dafa update ke baad internet ON rakhein. Nayi data files (12 file
 Social Media Support wala option nahi hai. Feedback ka option aur number maujood hai.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.5
+Quran Majeed - Version 3.2.6
 Developed by All Technology Update]]
 V32.shouldShowWhatsNew = function(lastSeen, current)
 return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
@@ -1072,22 +1111,9 @@ V32.checkWhatsNew = function()
 local lastSeen = ""
 pcall(function() lastSeen = prefs.getString("lastSeenVersion", "") end)
 if not V32.shouldShowWhatsNew(lastSeen, V32.currentVersion) then return end
-Thread(Runnable{run=function()
-pcall(function() Thread.sleep(4000) end)
-local notes = nil
-local ok = pcall(function()
-local conn = URL("https://raw.githubusercontent.com/nomanshihzada-lang/Digital-Quran-Majeed/main/notes.txt").openConnection()
-conn.setConnectTimeout(8000) conn.setReadTimeout(10000)
-local reader = BufferedReader(InputStreamReader(conn.getInputStream(), "UTF-8"))
-local out = "" local line = reader.readLine()
-while line do out = out .. line .. "\n" line = reader.readLine() end
-reader.close()
-if out ~= "" then notes = out end
-end)
-activity.runOnUiThread(Runnable{run=function()
-V32.showWhatsNewDialog(notes or V32.whatsNewFallback)
-end})
-end}).start()
+-- v3.2.6: notes.txt network se nahi mangwaya jata (woh thread Lua lock
+-- pakad kar UI rokta tha). Built-in fallback hi dikhaya jata hai.
+handler.postDelayed(function() V32.showWhatsNewDialog(V32.whatsNewFallback) end, 1500)
 end
 local function dailyDuas()
 if not _lazyCache.dailyDuas then
@@ -1107,7 +1133,7 @@ _lazyCache.hadithBooks = V25.loadData("hadith.txt") or {}
 end
 return _lazyCache.hadithBooks
 end
-M.buildHadithUrl = function(b) return URLBASES.hadith .. urlEncodeBytes(b.file) end
+M.buildHadithUrl = function(b) V25.ensureTranslations() return URLBASES.hadith .. urlEncodeBytes(b.file) end
 M.getHadithLocal = function(b) return duaAudioDir .. "hadith_bukhari_" .. b.n .. ".mp3" end
 M.israrTafseerFiles = function()
 if not _lazyCache.israrTafseer then
@@ -1116,9 +1142,9 @@ _lazyCache.israrTafseer = (type(_israrFn) == "function" and _israrFn(surahNames)
 end
 return _lazyCache.israrTafseer
 end
-M.buildIsrarTafseerUrl = function(t) return URLBASES.israrTafseer .. urlEncodeBytes(t.file) end
+M.buildIsrarTafseerUrl = function(t) V25.ensureTranslations() return URLBASES.israrTafseer .. urlEncodeBytes(t.file) end
 M.getIsrarTafseerLocal = function(t) return duaAudioDir .. "tafseer_israr_" .. t.n .. ".mp3" end
-M.buildNawawiUrl = function(n) return URLBASES.nawawi .. string.format("nawawi%02d_64kb.mp3", n) end
+M.buildNawawiUrl = function(n) V25.ensureTranslations() return URLBASES.nawawi .. string.format("nawawi%02d_64kb.mp3", n) end
 M.getNawawiLocal = function(n) return duaAudioDir .. "nawawi_" .. n .. ".mp3" end
 local bookmarksStr = prefs.getString("bookmarks", "")
 local bookmarks = {}
@@ -1499,14 +1525,11 @@ activity.getWindow().clearFlags(128)
 local bgColor, textColor = M.getThemeColors()
 local spot = M.pickSpotlight()
 local searchIndex = nil
-if lastPrayerFetchDate ~= M.todayDateString() and savedCity ~= "" and savedCountry ~= "" then
-M.fetchPrayerTimes(savedCity, savedCountry, function(ok)
-if ok and screen == "home" then showHome() end
-end)
-end
+local _batt = M.currentBatteryPercent()
+local _countdown = V32.countdownText()
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.2.5", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.5"},
+{TextView, text="Quran Majeed v3.2.6", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.6"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -1520,7 +1543,7 @@ LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1,
 {LinearLayout, orientation=1, layout_width=-1, padding="15dp", layout_marginBottom="15dp", backgroundColor="#1A000000",
 {LinearLayout, orientation=0, layout_width=-1, gravity="center_vertical", layout_marginBottom="6dp",
 {TextView, text=os.date("%d %B %Y (%A)"), textSize="12sp", textColor=textColor, layout_weight=1},
-{TextView, text="🔋 " .. (M.currentBatteryPercent() >= 0 and (M.currentBatteryPercent() .. "%") or "?"), textSize="12sp", textColor=textColor}
+{TextView, text="🔋 " .. (_batt >= 0 and (_batt .. "%") or "?"), textSize="12sp", textColor=textColor}
 },
 {LinearLayout, orientation=1, layout_width=-1, gravity="center_horizontal", layout_marginBottom="10dp",
 {TextView, id="txtIslamicDateUrdu", text=(function() local ok, r = pcall(V25.islamicLineUrdu) if ok and r then return r end return "" end)(), textSize="14sp", typeface=Typeface.DEFAULT_BOLD, textColor=textColor, gravity="center", layout_marginBottom="2dp"},
@@ -1579,7 +1602,7 @@ end}
 {TextView, text="Isha\n"..to12Hour(prayerIsha), textSize="13sp", textColor=textColor, layout_weight=1, gravity="center"}
 },
 {TextView, text="Tahajjud Time: " .. calcTahajjud(prayerMaghrib, prayerFajr), textSize="14sp", typeface=Typeface.DEFAULT_BOLD, textColor="#8E24AA", gravity="center"},
-{TextView, id="txtNextPrayer", text=V32.countdownText(), textSize="15sp", typeface=Typeface.DEFAULT_BOLD, textColor=appColorStr, gravity="center", layout_marginTop="8dp", contentDescription=V32.countdownText()},
+{TextView, id="txtNextPrayer", text=_countdown, textSize="15sp", typeface=Typeface.DEFAULT_BOLD, textColor=appColorStr, gravity="center", layout_marginTop="8dp", contentDescription=_countdown},
 {Button, text=V32.resumeLabel(), textSize="14sp", layout_width=-1, layout_marginTop="10dp", backgroundColor="#FF8F00", textColor=-1, contentDescription=V32.resumeLabel(), onClick=function() safeRun("openResume", V32.openResume) end}
 }
 }},
@@ -3045,6 +3068,7 @@ local sleepLabels = {"Off", "15 Minutes", "30 Minutes", "45 Minutes", "60 Minute
 local sleepIndex = 0 for i,v in ipairs(sleepValues) do if v == sleepTimerMinutes then sleepIndex = i - 1 break end end
 local seekLabels = {"5 Seconds", "10 Seconds", "15 Seconds", "20 Seconds", "25 Seconds", "30 Seconds", "1 Minute"} local seekValues = {5, 10, 15, 20, 25, 30, 60}
 local seekIndex = 1 for i,v in ipairs(seekValues) do if v == seekSeconds then seekIndex = i - 1 break end end
+V25.ensureTranslations()
 local tarjumaLabels = V25_TRANSLATION_LABELS
 local tarjumaIndex = 0 for i,v in ipairs(tarjumaLabels) do if v == translationMode then tarjumaIndex = i - 1 break end end
 local urduVoiceLabels = {"Shamshad Ali Khan", "Farhat Hashmi", "Kanzul Iman"}
@@ -3140,10 +3164,13 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2.5
+local infoText = [[QURAN MAJEED v3.2.6
 
-WHAT'S NEW IN v3.2.5:
-- Speed fix: tool ab tez khulta hai. Khulte waqt network download nahi rokega.
+WHAT'S NEW IN v3.2.6:
+- Fast open fix: Home screen sab se pehle khulti hai.
+  Prayer times, reciters, data files aur permission
+  ka kaam Home khulne ke baad ahista ahista hota hai,
+  is liye tool 20-30 second nahi rukega.
 
 WHAT WAS NEW IN v3.2.4:
 * Naats: kul 55 collections, 5,254 naats
@@ -3197,8 +3224,9 @@ Word-by-Word tilawat, mukhtalif qari aur tarjume, Hadith,
 daily duas, azan aur namaz times, digital tasbeeh,
 bookmarks, offline download aur search shamil hain.
 
-Quran Majeed - Version 3.2.4
+Quran Majeed - Version 3.2.6
 Developed by All Technology Update]]
+pcall(function() infoText = infoText .. "\n\nLast open: Home screen " .. prefs.getString("lastStartupHomeMs", "?") .. " ms mein khuli." end)
 activity.setContentView(loadlayout{
 ScrollView, id="mainLayout", layout_width=-1, layout_height=-1, fillViewport=true, backgroundColor=bgColor,
 {LinearLayout, orientation=1, padding="20dp", layout_width=-1, layout_height=-1, gravity="center_horizontal",
@@ -3214,7 +3242,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.2.5 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2.6 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -3251,7 +3279,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.5 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.6 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
@@ -4263,9 +4291,11 @@ elseif screen == "settings" or screen == "tasbeeh" or screen == "bookmarks" then
 end
 return false
 end
+local function registerStartupReceivers()
 pcall(function() activity.registerReceiver(IntentFilter("quran_majeed_playpause")) end)
 pcall(function() for _,pr in ipairs(AZAN_PRAYERS) do M.registerCityAzanReceiver(pr.key) end; scheduleCityAzans() end)
 pcall(function() V32.scheduleDailyAyah() end)
+end
 function onActivityResult(requestCode, resultCode, data)
 if requestCode==2606 and resultCode==Activity.RESULT_OK and data then
 pcall(function()
@@ -4313,6 +4343,9 @@ end)
 end
 function onRequestPermissionsResult(requestCode, permissions, grantResults)
 end
+local function requestStoragePermissionDeferred()
+if prefs.getString("lastPermAskDate", "") == os.date("%Y-%m-%d") then return end
+pcall(function() prefs.edit().putString("lastPermAskDate", os.date("%Y-%m-%d")).apply() end)
 pcall(function()
 if Build.VERSION.SDK_INT >= 23 then
 local writePerm = "android.permission.WRITE_EXTERNAL_STORAGE"
@@ -4325,7 +4358,7 @@ activity.requestPermissions(perms, 1001)
 end
 end
 end)
-V25.startDateTick()
+end
 V25.urduBookTracks = {}
 function V25.buildBookTracks()
 local t, base = {}, "https://archive.org/download/"
@@ -4684,6 +4717,32 @@ if advCount then
 if n == 0 then advCount.setText("Kuch nahi mila: " .. tostring(q)) else advCount.setText(tostring(n) .. " nataij mil gaye (tap karein)") end
 end
 end
+-- v3.2.6: saare background kaam Home khulne ke BAAD, alag alag waqt
+-- par, ek ek karke. Koi network/alarm/permission kaam open ko nahi rokega.
+local function deferStartupJobs()
+handler.postDelayed(function() pcall(ensureQuranDirs) end, 3000)
+handler.postDelayed(function() pcall(registerStartupReceivers) end, 5000)
+handler.postDelayed(function() pcall(requestStoragePermissionDeferred) end, 12000)
+handler.postDelayed(function()
+if lastPrayerFetchDate ~= M.todayDateString() and savedCity ~= "" and savedCountry ~= "" then
+M.fetchPrayerTimes(savedCity, savedCountry, function(ok)
+if ok and screen == "home" then pcall(function() if txtNextPrayer then txtNextPrayer.setText(V32.countdownText()) end end) end
+end)
+end
+end, 20000)
+handler.postDelayed(function() pcall(M.refreshRecitersBackground) end, 35000)
+handler.postDelayed(function() pcall(V25.refreshDataBackground) end, 55000)
+end
 safeRun("App start - Home screen", showHome)
+pcall(function()
+local _now = luajava.bindClass("java.lang.System").currentTimeMillis()
+if _v326T0 > 0 then prefs.edit().putString("lastStartupHomeMs", tostring(_now - _v326T0)).apply() end
+end)
 pcall(function() V32.checkWhatsNew() end)
-pcall(function() V25.refreshDataBackground() end)
+deferStartupJobs()
+end
+if _v326Handler then
+_v326Handler.postDelayed(function() V25_mainInit() end, 60)
+else
+V25_mainInit()
+end
