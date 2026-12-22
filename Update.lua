@@ -105,21 +105,11 @@ if f then local txt = f:read("*a") f:close() result = tryLoad(txt) end
 end)
 if result ~= nil then V25._dataStale = true end
 end
-if result == nil then
-pcall(function()
-local conn = URL(V25.DATA_BASE .. name).openConnection()
-pcall(function() conn.setConnectTimeout(8000) conn.setReadTimeout(15000) end)
-local reader = BufferedReader(InputStreamReader(conn.getInputStream(), "UTF-8"))
-local parts = {} local line = reader.readLine()
-while line ~= nil do parts[#parts + 1] = line line = reader.readLine() end
-local txt = table.concat(parts, "\n")
-result = tryLoad(txt)
-if result ~= nil then
-local f = io.open(cachePath .. ".tmp", "w")
-if f then f:write(txt) f:close() pcall(function() File(cachePath .. ".tmp").renameTo(File(cachePath)) end) end
-end
-end)
-end
+-- v3.2.5 speed fix: cache miss par main thread par synchronous network
+-- download NAHI hoga. Pehle har missing file par 8-15 second tak tool
+-- ruka rehta tha, yahi open-time lag ki sab se bari wajah thi. Ab list
+-- khaali wapas aati hai aur ek hi background thread (refreshDataBackground)
+-- file download karke cache mein rakh deta hai; agli dafa wohi chalegi.
 if result ~= nil then V25._dataCache[name] = result end
 return result
 end
@@ -143,7 +133,8 @@ if V25._refreshStarted then return end
 V25._refreshStarted = true
 pcall(function()
 Thread(Runnable{run=function()
-pcall(function() Thread.sleep(3000) end)
+pcall(function() Thread.currentThread():setPriority(Thread.MIN_PRIORITY) end)
+pcall(function() Thread.sleep(8000) end)
 local names = {"reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
 for _, n in ipairs(names) do
 local cachePath = V25.dataCacheDir .. n
@@ -163,6 +154,7 @@ if f then f:write(txt) f:close() File(tmpPath).renameTo(File(cachePath)) end
 end
 end)
 end
+pcall(function() Thread.sleep(400) end)
 end
 end}).start()
 end)
@@ -326,7 +318,8 @@ function V25.urlDec(t)
 return (string.gsub(tostring(t or ""), "%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
 end
 function V25.cleanName(f)
-local t = V25.urlDec(f)
+local t = tostring(f or "")
+if string.find(t, "%", 1, true) then t = V25.urlDec(t) end
 t = string.gsub(t, "%.[Mm][Pp]3$", "")
 t = string.gsub(t, "%.[Mm]4[Aa]$", "")
 t = string.gsub(t, "%.[Ww][Aa][Vv]$", "")
@@ -590,6 +583,7 @@ local savedReciterName = prefs.getString("lastReciterName", "")
 currentReciter = M.findReciterIndexByName(savedReciterName)
 local lastPlayedReciter = currentReciter
 Thread(Runnable{run=function()
+pcall(function() Thread.sleep(6000) end)
 local liveList = M.fetchRecitersFromAPI()
 if liveList then
 local previouslySelectedName = (prefs.getString("favouriteReciterName", "") ~= "" and prefs.getString("favouriteReciterName", "")) or (reciters[currentReciter] and reciters[currentReciter].name or "")
@@ -952,7 +946,7 @@ if not ayahText or ayahText == "" then
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 return
 end
-local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.4"
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.5"
 local ok = pcall(function()
 local i = Intent(Intent.ACTION_SEND)
 i.setType("text/plain")
@@ -1019,10 +1013,12 @@ V32.surahNamesUrdu = _surahData.surahNamesUrdu or {}
 pcall(function() V32.applyFavouriteReciter() end)
 
 -- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
-V32.currentVersion = "3.2.4"
+V32.currentVersion = "3.2.5"
 V32.whatsNewFallback = [[Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.4 aa gaya hai.
+Quran Majeed ka naya version 3.2.5 aa gaya hai.
+
+SPEED FIX: tool khulne mein jo time lag raha tha woh theek kar diya hai. Ab khulte waqt network download tool ko nahi rokega, background kaam bhi home khulne ke baad ahista hoga.
 
 Is update mein Noor-e-Hidayat app se woh cheezein add ki gayi hain jo is tool mein nahi theen. Duplicate cheezein add nahi ki gayeen:
 
@@ -1053,7 +1049,7 @@ ZAROORI: Pehli dafa update ke baad internet ON rakhein. Nayi data files (12 file
 Social Media Support wala option nahi hai. Feedback ka option aur number maujood hai.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.4
+Quran Majeed - Version 3.2.5
 Developed by All Technology Update]]
 V32.shouldShowWhatsNew = function(lastSeen, current)
 return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
@@ -1077,6 +1073,7 @@ local lastSeen = ""
 pcall(function() lastSeen = prefs.getString("lastSeenVersion", "") end)
 if not V32.shouldShowWhatsNew(lastSeen, V32.currentVersion) then return end
 Thread(Runnable{run=function()
+pcall(function() Thread.sleep(4000) end)
 local notes = nil
 local ok = pcall(function()
 local conn = URL("https://raw.githubusercontent.com/nomanshihzada-lang/Digital-Quran-Majeed/main/notes.txt").openConnection()
@@ -1509,7 +1506,7 @@ end)
 end
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.2.4", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.4"},
+{TextView, text="Quran Majeed v3.2.5", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.5"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -3143,9 +3140,12 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2.4
+local infoText = [[QURAN MAJEED v3.2.5
 
-WHAT'S NEW IN v3.2.4:
+WHAT'S NEW IN v3.2.5:
+- Speed fix: tool ab tez khulta hai. Khulte waqt network download nahi rokega.
+
+WHAT WAS NEW IN v3.2.4:
 * Naats: kul 55 collections, 5,254 naats
   (41 nayi collections, 3,762 naats add).
   Language categories: Urdu 2,989, Arabic 1,200,
@@ -3214,7 +3214,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.2.4 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2.5 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -3251,7 +3251,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.4 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.5 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
