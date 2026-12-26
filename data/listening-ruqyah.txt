@@ -1,0 +1,26 @@
+-- Quran Majeed v3.2.7 listening category: Ruqyah Audio. Returns a Lua table.
+return {
+id="ruqyah", name="Ruqyah Audio", tracks={
+{title="Al Ruqyah Al Shariah by Sheikh Yasser Al Al-Dosari", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/Al%20Ruqyah%20Al%20Shariah%20by%20Sheikh%20Yasser%20Al%20Al-Dosari.mp3", cacheKey="listen_ruqyah_1"},
+{title="AlRuqiahAbdelBaset", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/AlRuqiahAbdelBaset.mp3", cacheKey="listen_ruqyah_2"},
+{title="AlRuqiahAhmedAlAjamy", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/AlRuqiahAhmedAlAjamy.mp3", cacheKey="listen_ruqyah_3"},
+{title="AlRuqiahIdreesAbkar", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/AlRuqiahIdreesAbkar.mp3", cacheKey="listen_ruqyah_4"},
+{title="AlRuqiahKhaledAlKahtani", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/AlRuqiahKhaledAlKahtani.mp3", cacheKey="listen_ruqyah_5"},
+{title="AlRuqiahMisharyAlAfasy", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/AlRuqiahMisharyAlAfasy.mp3", cacheKey="listen_ruqyah_6"},
+{title="AlRuqiahNasserAlQatami", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/AlRuqiahNasserAlQatami.mp3", cacheKey="listen_ruqyah_7"},
+{title="AlRuqiahYasserAlDosary", audio="https://archive.org/download/AlRuqyahAlShariahBySheikh/AlRuqiahYasserAlDosary.mp3", cacheKey="listen_ruqyah_8"},
+{title="Al Ruqyah Al Shariah Full By Sheikh Idrees Abkar", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20By%20Sheikh%20Idrees%20Abkar.mp3", cacheKey="listen_ruqyah_9"},
+{title="Al Ruqyah Al Shariah Full By Sheikh Maher Al Muaiqly", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20By%20Sheikh%20Maher%20Al%20Muaiqly.mp3", cacheKey="listen_ruqyah_10"},
+{title="Al Ruqyah Al Shariah Full By Sheikh Mishary Rashid Al Fasy", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20By%20Sheikh%20Mishary%20Rashid%20Al%20Fasy.mp3", cacheKey="listen_ruqyah_11"},
+{title="Al Ruqyah Al Shariah Full By Sheikh NasserAl Qatami", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20By%20Sheikh%20NasserAl%20Qatami.mp3", cacheKey="listen_ruqyah_12"},
+{title="Al Ruqyah Al Shariah Full By Sheikh Saad Al Ghamdi", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20By%20Sheikh%20Saad%20Al%20Ghamdi.mp3", cacheKey="listen_ruqyah_13"},
+{title="Al Ruqyah Al Shariah Full By Sheikh Saood As Shuraim", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20By%20Sheikh%20Saood%20As%20Shuraim.mp3", cacheKey="listen_ruqyah_14"},
+{title="Al Ruqyah Al Shariah Full by Sheikh Abdel Baset Abdel Samad", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20by%20Sheikh%20Abdel%20Baset%20Abdel%20Samad.mp3", cacheKey="listen_ruqyah_15"},
+{title="Al Ruqyah Al Shariah Full by Sheikh Abdel Rahman Al-Sudais", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20by%20Sheikh%20Abdel%20Rahman%20Al-Sudais.mp3", cacheKey="listen_ruqyah_16"},
+{title="Al Ruqyah Al Shariah Full by Sheikh Ahmed Bin Ali Al-Ajamy", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full%20by%20Sheikh%20Ahmed%20Bin%20Ali%20Al-Ajamy.mp3", cacheKey="listen_ruqyah_17"},
+{title="Al Ruqyah Al Shariah Full", audio="https://archive.org/download/alruqyahalshariyyahfull/Al%20Ruqyah%20Al%20Shariah%20Full.mp3", cacheKey="listen_ruqyah_18"},
+{title="AlRuqyahAlShariahFullBySheikhYasserAl-dosary", audio="https://archive.org/download/alruqyahalshariyyahfull/AlRuqyahAlShariahFullBySheikhYasserAl-dosary.mp3", cacheKey="listen_ruqyah_19"},
+{title="Manzil By Mishaari Rasheed AlFasy", audio="https://archive.org/download/alruqyahalshariyyahfull/Manzil%20By%20Mishaari%20Rasheed%20AlFasy.mp3", cacheKey="listen_ruqyah_20"},
+{title="QuranI-podDownloding", audio="https://archive.org/download/alruqyahalshariyyahfull/QuranI-podDownloding.mp3", cacheKey="listen_ruqyah_21"},
+{title="Sheikh Ahmed Bin Ali Al-Ajmy Ruqya", audio="https://archive.org/download/Ar-ruqyahAs-shariahRecitationBySheikhAhmadAlAjmi/Sheikh_Ahmed_Bin_Ali_Al-Ajmy_Ruqya.mp3", cacheKey="listen_ruqyah_22"},
+}}

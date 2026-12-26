@@ -1,0 +1,7 @@
+-- Quran Majeed v3.2.7 listening category: Friday Khutba Audio - Masjid an-Nabawi Urdu Translation. Returns a Lua table.
+return {
+id="friday-khutba", name="Friday Khutba Audio - Masjid an-Nabawi Urdu Translation", tracks={
+{title="Juma Khutbah Translation Masjid Al Nabwi Urdu Hindi 9 February 2018", audio="https://archive.org/download/JumaKhutbahTranslationMasjidAlNabwiUrduHindi9February2018/Juma%20Khutbah%20Translation%20Masjid%20Al%20Nabwi%20Urdu%20Hindi%209%20February%202018.mp3", cacheKey="listen_friday-khutba_1"},
+{title="Juma Khutbah Translation Masjid Al Nabwi Urdu Hindi 2 February 2018", audio="https://archive.org/download/JumaKhutbahTranslationMasjidAlNabwiUrduHindi2February2018/Juma%20Khutbah%20Translation%20Masjid%20Al%20Nabwi%20Urdu%20Hindi%202%20February%202018.mp3", cacheKey="listen_friday-khutba_2"},
+{title="Juma Khutbah Translation Masjid Al Nabwi Urdu Hindi 23 February 2018", audio="https://archive.org/download/JumaKhutbahTranslationMasjidAlNabwiUrduHindi23February2018/Juma%20Khutbah%20Translation%20Masjid%20Al%20Nabwi%20Urdu%20Hindi%2023%20February%202018.mp3", cacheKey="listen_friday-khutba_3"},
+}}

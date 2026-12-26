@@ -20,7 +20,7 @@ import "android.text.TextWatcher"
 import "android.speech.RecognizerIntent"
 import "java.util.Calendar"
 import "java.util.TimeZone"
--- v3.2.6 HOME-FIRST STARTUP: pehle loading/Home screen dikhao, phir
+-- v3.2.7 HOME-FIRST STARTUP: pehle loading/Home screen dikhao, phir
 -- baaki saara setup handler ke zariye chalao. Pehle poori 248KB file
 -- execute hoti thi, phir aakhir mein Home banta tha, aur saath prayer/
 -- reciters/whats-new/data-refresh network threads Lua lock pakad kar
@@ -33,7 +33,7 @@ _v326Handler = Handler(Looper.getMainLooper())
 pcall(function() _v326T0 = luajava.bindClass("java.lang.System").currentTimeMillis() end)
 activity.setContentView(loadlayout{
 LinearLayout, orientation=1, layout_width=-1, layout_height=-1, gravity="center", padding="24dp", backgroundColor="#FFFFFF",
-{TextView, text="Quran Majeed v3.2.6", textSize="26sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", textColor="#1B5E20", contentDescription="Quran Majeed, version 3.2.6"},
+{TextView, text="Quran Majeed v3.2.7", textSize="26sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", textColor="#1B5E20", contentDescription="Quran Majeed, version 3.2.7"},
 {TextView, text="Loading, please wait", textSize="16sp", gravity="center", layout_marginTop="12dp", textColor="#000000", contentDescription="Loading, please wait"}
 })
 end)
@@ -73,6 +73,8 @@ local duaAudioDir = publicDownloadsRoot .. "/Dua_Audio/"
 local bookAudioDir = publicDownloadsRoot .. "/Islam_Books/"
 local paraAudioDir = publicDownloadsRoot .. "/Para_Audio/"
 local azanAudioDir = publicDownloadsRoot .. "/Azan_Audio/"
+local listeningAudioDir = publicDownloadsRoot .. "/Listening_Audio/"
+V27 = {cats={{"tilawat-radio","Tilawat Radio - Live Makkah and Madinah"},{"seerat","Seerat Audio"},{"sahaba-stories","Sahaba Stories"},{"kids-stories","Kids Stories"},{"durood-azkar","Durood and Azkar"},{"tafseer-more","More Tafseer - Ibn Kathir Urdu"},{"hamd","Hamd Collection"},{"manqabat","Manqabat Collection"},{"ramzan-bayanat","Ramzan Special Bayanat"},{"muharram-karbala","Muharram and Karbala Bayanat"},{"women-bayanat","Women Bayanat"},{"islamic-quiz","Islamic Quiz - Zehni Azmaish"},{"daily-dua","Daily Dua Audio"},{"friday-khutba","Friday Khutba Audio"},{"qawwali","Qawwali Collection"},{"sufi-kalam","Sufi Kalam"},{"kids-songs","Islamic Songs for Kids"},{"azaan","Azaan Collection"},{"special-surahs","Special Surahs - Yaseen Kahf Mulk"},{"ruqyah","Ruqyah Audio"},{"istikhara-dua","Istikhara Dua"}}, resumePosMs=0, tick=0}
 local duaMp = nil
 local appColorStr = "#1B5E20"
 local M = {}
@@ -122,7 +124,7 @@ if f then local txt = f:read("*a") f:close() result = tryLoad(txt) end
 end)
 if result ~= nil then V25._dataStale = true end
 end
--- v3.2.5/3.2.6 speed fix: cache miss par main thread par synchronous network
+-- v3.2.5/3.2.7 speed fix: cache miss par main thread par synchronous network
 -- download NAHI hoga. Pehle har missing file par 8-15 second tak tool
 -- ruka rehta tha, yahi open-time lag ki sab se bari wajah thi. Ab list
 -- khaali wapas aati hai aur ek hi background thread (refreshDataBackground)
@@ -151,7 +153,7 @@ V25._refreshStarted = true
 pcall(function()
 Thread(Runnable{run=function()
 pcall(function() Thread.currentThread():setPriority(Thread.MIN_PRIORITY) end)
-local names = {"reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
+local names = {"listening-tilawat-radio.txt","listening-seerat.txt","listening-sahaba-stories.txt","listening-kids-stories.txt","listening-durood-azkar.txt","listening-tafseer-more.txt","listening-hamd.txt","listening-manqabat.txt","listening-ramzan-bayanat.txt","listening-muharram-karbala.txt","listening-women-bayanat.txt","listening-islamic-quiz.txt","listening-daily-dua.txt","listening-friday-khutba.txt","listening-qawwali.txt","listening-sufi-kalam.txt","listening-kids-songs.txt","listening-azaan.txt","listening-special-surahs.txt","listening-ruqyah.txt","listening-istikhara-dua.txt","reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
 for _, n in ipairs(names) do
 local cachePath = V25.dataCacheDir .. n
 if not File(cachePath).exists() then
@@ -190,6 +192,7 @@ pcall(function()
 local s = prefs.getFloat("playbackSpeed", 1.0)
 if s and s > 0 then PS.speed = s end
 end)
+sleepTimerMinutes = prefs.getInt("sleepTimerMinutes", 0)
 local completedSurahsStr = prefs.getString("completedSurahs", "")
 local completedSurahs = {}
 if completedSurahsStr ~= "" then for s in string.gmatch(completedSurahsStr, "([^,]+)") do completedSurahs[tonumber(s)] = true end end
@@ -622,7 +625,7 @@ local surahNames = _surahData.surahNames or _recData.surahNames or {}
 local paraSurahStart = _surahData.paraSurahStart or {}
 local paraFirstAyah = _surahData.paraFirstAyah or {}
 local surahAyahCounts = _surahData.surahAyahCounts or {}
--- v3.2.6: translations.txt (92KB) Home ke liye zaroori nahi, is liye
+-- v3.2.7: translations.txt (92KB) Home ke liye zaroori nahi, is liye
 -- startup par load/parse nahi hota. Pehli dafa jab tarjuma/player/
 -- settings khulega tab ensureTranslations() load karega.
 local _transData = nil
@@ -985,7 +988,7 @@ if not ayahText or ayahText == "" then
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 return
 end
-local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.6"
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.7"
 local ok = pcall(function()
 local i = Intent(Intent.ACTION_SEND)
 i.setType("text/plain")
@@ -1052,43 +1055,28 @@ V32.surahNamesUrdu = _surahData.surahNamesUrdu or {}
 pcall(function() V32.applyFavouriteReciter() end)
 
 -- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
-V32.currentVersion = "3.2.6"
+V32.currentVersion = "3.2.7"
 V32.whatsNewFallback = [[Assalamu Alaikum!
 
-Quran Majeed ka naya version 3.2.6 aa gaya hai.
+Quran Majeed version 3.2.7 is here.
 
-FAST OPEN FIX: tool khulne mein 20-30 second lag rahe thay, woh theek kar diya hai. Ab Home screen sab se pehle khulti hai, aur prayer times, reciters aur data files ka kaam Home khulne ke baad ahista ahista hota hai. Khulte waqt koi network kaam tool ko nahi rokega.
+NEW: LISTENING LIBRARY (More menu)
+21 listening categories, 973 tracks in total:
+Live Tilawat Radio Makkah and Madinah, Seerat, Sahaba Stories, Kids Stories, Durood and Azkar, More Tafseer (Tafsir Ibn Kathir Urdu, 115 parts), Hamd, Manqabat, Ramzan Bayanat, Muharram and Karbala Bayanat, Women Bayanat, Islamic Quiz (Zehni Azmaish, 158 episodes), Daily Dua, Friday Khutba, Qawwali, Sufi Kalam, Islamic Songs for Kids, Azaan Collection, Special Surahs (Yaseen, Al-Kahf, Al-Mulk), Ruqyah and Istikhara Dua.
 
-Is update mein Noor-e-Hidayat app se woh cheezein add ki gayi hain jo is tool mein nahi theen. Duplicate cheezein add nahi ki gayeen:
+NEW FEATURES:
+1. My Favourites - save your favourite listening tracks.
+2. Continue Listening - continue the last listening track where you left it.
+3. Sleep Timer fixed - playback now pauses automatically after 15, 30, 45 or 60 minutes.
+4. Download for offline listening from the player. Live radio plays online only.
+5. Fast open is kept: Home opens first, data downloads quietly afterwards.
 
-NAATS: ab kul 55 collections, 5,254 naats. Is update mein 41 nayi collections aur 3,762 naats add hue. Naats ab language categories mein khulte hain: Urdu 2,989, Arabic 1,200, Pashto 311, Bengali 205, Sindhi 177, Malay 124, Indonesian 94, English 86, English/Arabic 46, Turkish 16, Punjabi 6.
+IMPORTANT: Keep internet on the first time after updating. The new category files will download once and save on your phone.
 
-BAYANAT: ab kul 41 collections, 3,678 bayanat. Is update mein 29 nayi collections aur 2,215 bayanat add hue, jin mein Women bayanat aur Karbala bayanat bhi shamil hain. Bayanat bhi language categories (Urdu / English) mein khulte hain.
-
-AUDIO BOOKS: ab kul 222 entries, 18,459 audio tracks. Nayi hadith, seerat, qasas aur tafseer audio books add hui hain.
-
-SAHIH AL-BUKHARI (Arabic): mukammal 7,563 hadith add hain, 76 categories mein, 100-100 hadith ki list (Hadith 1-100, 101-200, ... aakhir mein 7501-7563), taake list freeze na ho.
-
-NAYE SURAH TRANSLATIONS (har ek 114 surah): Turkish, Turkish (Saad Al-Ghamdi), Indonesian, German (sirf tarjuma), Tamil, Malayalam, Swahili, Swahili (sirf tarjuma), Korean, Pashto (Mishary tilawat ke saath), Urdu Maududi (Mishary tilawat ke saath). Kul 11 naye translations.
-
-30 PARA TRANSLATIONS (audio books mein, har ek 30 para): Russian, Somali, Azerbaijani, Turkish Diyanet.
-
-NAYE FEATURES:
-1. Namaz Countdown - home screen par agli namaz aur baaki waqt.
-2. Last Played Resume - Continue Listening se wahin se shuru jahan chhoda tha.
-3. Favourite Reciter Save - Menu se apna pasandeeda qari save karein.
-4. Ayat WhatsApp Share - Ayat-ba-Ayat mein long-press karke ayat WhatsApp par bhejein.
-5. Daily Ayah Notification - roz subah 7 baje ek ayat (Menu se ON karein).
-6. Hifz Mode - ayat chhupa kar yaad karne ki practice.
-7. Urdu Search - Surah ke Urdu naam aur Urdu lafz se search.
-8. English Labels - Naats, Bayanat aur saari lists ke naam ab English mein announce honge.
-9. Fast Open + Crash Fix - v3.2.3 mein tool khulte hi band ho jata tha, woh masla theek kar diya hai. Ab tool foran khulta hai aur nayi data files peeche ahista ahista download hoti hain.
-
-ZAROORI: Pehli dafa update ke baad internet ON rakhein. Nayi data files (12 files) download hokar phone par save ho jayengi, phir offline bhi chalengi.
-Social Media Support wala option nahi hai. Feedback ka option aur number maujood hai.
+Naats 5,254, Bayanat 3,678, Audio Books 222 and Sahih al-Bukhari 7,563 hadith are still included.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.6
+Quran Majeed - Version 3.2.7
 Developed by All Technology Update]]
 V32.shouldShowWhatsNew = function(lastSeen, current)
 return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
@@ -1111,7 +1099,7 @@ V32.checkWhatsNew = function()
 local lastSeen = ""
 pcall(function() lastSeen = prefs.getString("lastSeenVersion", "") end)
 if not V32.shouldShowWhatsNew(lastSeen, V32.currentVersion) then return end
--- v3.2.6: notes.txt network se nahi mangwaya jata (woh thread Lua lock
+-- v3.2.7: notes.txt network se nahi mangwaya jata (woh thread Lua lock
 -- pakad kar UI rokta tha). Built-in fallback hi dikhaya jata hai.
 handler.postDelayed(function() V32.showWhatsNewDialog(V32.whatsNewFallback) end, 1500)
 end
@@ -1122,6 +1110,7 @@ end
 return _lazyCache.dailyDuas
 end
 M.getDuaAudioLocal = function(d)
+if d and d.listen then return listeningAudioDir .. tostring(d.cacheKey or "listen") .. ".mp3" end
 if d and d.book then return bookAudioDir .. tostring(d.cacheKey or "book") .. ".mp3" end
 return duaAudioDir .. "dua_" .. slug(d.cacheKey or d.title) .. ".mp3"
 end
@@ -1192,11 +1181,41 @@ builder.setContentTitle(title).setContentText(text).setSmallIcon(android.R.drawa
 nm.notify(1, builder.build()) end) end
 M.cancelNotification = function() pcall(function() activity.getSystemService(Context.NOTIFICATION_SERVICE).cancel(1) end) end
 M.startSleepTimer = function()
-targetSleepTime = 0
-if sleepTimerMinutes > 0 and mp and mp.isPlaying() then
+if sleepTimerMinutes <= 0 then targetSleepTime = 0 return end
+local playing = false
+pcall(function() if mp and mp.isPlaying() then playing = true end end)
+pcall(function() if duaMp and duaMp.isPlaying() then playing = true end end)
+if not playing then return end
+if targetSleepTime > os.time() then return end
 targetSleepTime = os.time() + (sleepTimerMinutes * 60)
+if V27.sleepPoll then pcall(function() handler.removeCallbacks(V27.sleepPoll) end) end
+V27.sleepPoll = Runnable({run=function()
+if targetSleepTime <= 0 then return end
+if os.time() >= targetSleepTime then
+targetSleepTime = 0
+pcall(function() if mp and mp.isPlaying() then mp.pause() end end)
+pcall(function() if duaMp and duaMp.isPlaying() then duaMp.pause() end end)
+PS.duaWanted = false PS.duaState = "paused"
+Toast.makeText(activity, "Sleep timer: playback paused. Good night.", 1).show()
+return
 end
+handler.postDelayed(V27.sleepPoll, 5000)
+end})
+handler.postDelayed(V27.sleepPoll, 5000)
 end
+V27.cycleSleepTimer = function()
+local vals = {0, 15, 30, 45, 60}
+local idx = 1
+for i, v in ipairs(vals) do if v == sleepTimerMinutes then idx = i break end end
+sleepTimerMinutes = vals[(idx % #vals) + 1]
+prefs.edit().putInt("sleepTimerMinutes", sleepTimerMinutes).apply()
+targetSleepTime = 0
+if sleepTimerMinutes > 0 then M.startSleepTimer() end
+local msg = (sleepTimerMinutes == 0) and "Sleep timer off" or ("Sleep timer " .. sleepTimerMinutes .. " minutes")
+Toast.makeText(activity, msg, 0).show()
+return msg
+end
+V27.sleepLabel = function() return (sleepTimerMinutes == 0) and "Sleep Timer: Off" or ("Sleep Timer: " .. sleepTimerMinutes .. " minutes") end
 M.stopPlayer = function(onDone)
 if updateTask then handler.removeCallbacks(updateTask) end
 targetSleepTime = 0
@@ -1318,6 +1337,7 @@ if startAt and startAt > 0 then p.seekTo(math.floor(startAt * 1000)) end
 p.start()
 startClipWatcher(p)
 end)
+M.startSleepTimer()
 if not okp then showErrorDialog("Play Error - " .. tostring(label), errp) end
 Toast.makeText(activity, "Playing: " .. label, 0).show()
 if refreshFn then refreshFn() end
@@ -1529,7 +1549,7 @@ local _batt = M.currentBatteryPercent()
 local _countdown = V32.countdownText()
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.2.6", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.6"},
+{TextView, text="Quran Majeed v3.2.7", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.7"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -1968,6 +1988,10 @@ end},
 {Button, text=seekSeconds.."s ⏩", textSize="16sp", layout_weight=1, layout_margin="2dp", contentDescription="Fast Forward", onClick=function() if duaMp then pcall(function() local n=duaMp.getCurrentPosition()+(seekSeconds*1000) duaMp.seekTo(n) end) end end},
 {Button, text="⏭", textSize="14sp", layout_weight=1, layout_margin="2dp", contentDescription="Next", onClick=function() if duaPlayerIndex<#list then showDuaPlayer(duaPlayerIndex+1) end end}
 },
+{LinearLayout, orientation=0, gravity="center", layout_width=-1, layout_marginTop="12dp",
+{Button, id="btnListenFav", text="Favourite", textSize="14sp", layout_weight=1, layout_margin="2dp", contentDescription="Add or remove this track from Favourites"},
+{Button, id="btnListenSleep", text="Sleep Timer", textSize="14sp", layout_weight=1, layout_margin="2dp", contentDescription="Change sleep timer"}
+},
 {Button, id="btnDuaDownload", text=isDownloaded and "🗑 Delete Offline" or "⬇️ Download", textSize="14sp", layout_width=-1, layout_marginTop="20dp", backgroundColor=isDownloaded and "#C62828" or "#1976D2", textColor=-1, contentDescription=isDownloaded and "Delete Offline Copy" or "Download"},
 {LinearLayout, orientation=0, gravity="center", layout_marginTop="30dp", layout_width=-1,
 {Button, text=tr("Back"), layout_weight=1, layout_marginRight="10dp", contentDescription="Back", onClick=function() safeRun("duaBack", (V25.duaBackFn or showDailyDuas)) end},
@@ -1988,6 +2012,7 @@ if duaMp then applyPlaybackSpeed(duaMp) end
 end})
 end
 btnDuaDownload.onClick = function()
+if d.live then Toast.makeText(activity, "Live radio cannot be downloaded. It plays online only.", 1).show() return end
 if File(localPath).exists() then
 confirmDelete(localPath, function() showDuaPlayer(duaPlayerIndex) end)
 else
@@ -2006,12 +2031,35 @@ end
 Toast.makeText(activity, "Download shuru - kuch dair baad Play dabayein (offline chalega).", 1).show()
 end
 end
+if btnListenFav then
+local function refreshFavBtn() btnListenFav.setText(V27.isFav(d) and "Remove Favourite" or "Add Favourite") end
+refreshFavBtn()
+btnListenFav.onClick = function() safeRun("toggleFav", function()
+if d.listen then V27.toggleFav(d) refreshFavBtn()
+else Toast.makeText(activity, "Favourites are for Listening Library tracks.", 0).show() end
+end) end
+end
+if btnListenSleep then
+btnListenSleep.setText(V27.sleepLabel())
+btnListenSleep.onClick = function() safeRun("sleepCycle", function() btnListenSleep.setText(V27.cycleSleepTimer() and V27.sleepLabel() or V27.sleepLabel()) end) end
+end
+if d.live and btnDuaDownload then btnDuaDownload.setText("Live Stream - Download Not Available") end
+local _resumeAt = d.startAt
+if d.listen and V27.resumePosMs and V27.resumePosMs > 5000 then _resumeAt = V27.resumePosMs / 1000 end
+V27.resumePosMs = 0
 M.playReliable(d.audio, localPath, d.title, nil, function()
 if btnDuaPlayPause then btnDuaPlayPause.setText("▶ " .. tr("Play")) end
 if duaPlayerIndex < #list then showDuaPlayer(duaPlayerIndex+1) end
-end, d.startAt, d.endAt)
+end, _resumeAt, d.endAt)
 updateTask = Runnable({run = function()
-if duaMp then pcall(function() if duaMp.isPlaying() then skBar.setMax(duaMp.getDuration()) skBar.setProgress(duaMp.getCurrentPosition()) end end) end
+if duaMp then pcall(function() if duaMp.isPlaying() then skBar.setMax(duaMp.getDuration()) skBar.setProgress(duaMp.getCurrentPosition())
+if d.listen and not d.live then
+V27.tick = (V27.tick or 0) + 1
+if V27.tick % 5 == 0 then
+prefs.edit().putString("listeningLastId", tostring(d.cacheKey or "")).putString("listeningLastTitle", tostring(d.title or "")).putInt("listeningLastPosMs", duaMp.getCurrentPosition()).apply()
+end
+end
+end end) end
 handler.postDelayed(updateTask, 1000)
 end})
 handler.post(updateTask)
@@ -2860,6 +2908,136 @@ end})
 handler.post(updateTask)
 nwSeekBar.setOnSeekBarChangeListener(SeekBar.OnSeekBarChangeListener{onProgressChanged=function(s, p, f) if f and duaMp then pcall(function() duaMp.seekTo(p) end) end end})
 end
+
+V27.favSet = function()
+local set = {}
+for id in tostring(prefs.getString("listeningFavourites", "")):gmatch("([^,]+)") do set[id] = true end
+return set
+end
+V27.isFav = function(d) return d and d.cacheKey and V27.favSet()[d.cacheKey] == true end
+V27.toggleFav = function(d)
+if not d or not d.cacheKey then return false end
+local set = V27.favSet()
+if set[d.cacheKey] then set[d.cacheKey] = nil else set[d.cacheKey] = true end
+local arr = {}
+for k in pairs(set) do arr[#arr + 1] = k end
+prefs.edit().putString("listeningFavourites", table.concat(arr, ",")).apply()
+local now = set[d.cacheKey] == true
+Toast.makeText(activity, now and "Added to Favourites" or "Removed from Favourites", 0).show()
+return now
+end
+V27.loadCat = function(slug)
+local data = V25.loadData("listening-" .. slug .. ".txt")
+if type(data) ~= "table" or type(data.tracks) ~= "table" then return nil end
+for _, t in ipairs(data.tracks) do t.listen = true t.cat = data.name or slug t.en = data.name or slug if slug == "tilawat-radio" then t.live = true end end
+return data
+end
+V27.allTracks = function()
+local out = {}
+for _, c in ipairs(V27.cats) do
+local data = V27.loadCat(c[1])
+if data then for _, t in ipairs(data.tracks) do out[#out + 1] = t end end
+end
+return out
+end
+function showListeningTracks(title, tracks, backFn)
+screen = "listeningtracks"
+M.stopPlayer()
+duaListOverride = tracks
+V25.duaBackFn = backFn
+local ok, err = pcall(function()
+local bgColor, textColor = M.getThemeColors()
+V25.uiTextColor = textColor
+activity.setContentView(loadlayout{
+LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor,
+{LinearLayout, orientation=0, padding="10dp", backgroundColor="#00695C", layout_width=-1, gravity="center_vertical",
+{Button, text="< Back", contentDescription="Back to Listening Library", onClick=function() safeRun("backListening", backFn) end},
+{TextView, text=title, textSize="16sp", typeface=Typeface.DEFAULT_BOLD, layout_marginLeft="10dp", textColor=-1, contentDescription=title}
+},
+{TextView, text=tostring(#tracks) .. " tracks. Tap a track to play. Player has download for offline, favourite and sleep timer.", textSize="12sp", textColor=textColor, padding="10dp"},
+{ScrollView, layout_width=-1, layout_height=0, layout_weight=1,
+{LinearLayout, id="listenBox", orientation=1, layout_width=-1, layout_height=-2}
+}
+})
+M.applyWallpaper(mainLayout, bgColor)
+if #tracks == 0 then
+V25.uiRow(listenBox, "No tracks yet. Turn internet on and open again. Data is downloading.", "Tap to go back", backFn)
+return
+end
+local favs = V27.favSet()
+for i, t in ipairs(tracks) do
+local star = favs[t.cacheKey] and "Favourite. " or ""
+V25.uiRow(listenBox, tostring(i) .. ". " .. tostring(t.title), star .. "Track " .. i .. " of " .. #tracks .. ". Tap to play",
+(function(ix) return function() safeRun("playListening", function() showDuaPlayer(ix) end) end end)(i))
+end
+end)
+if not ok then showErrorDialog("Listening Library error", err) end
+end
+function showListeningLibrary()
+screen = "listening"
+M.stopPlayer()
+duaListOverride = nil
+V25.duaBackFn = nil
+pcall(function() V25.refreshDataBackground() end)
+local ok, err = pcall(function()
+local bgColor, textColor = M.getThemeColors()
+V25.uiTextColor = textColor
+activity.setContentView(loadlayout{
+LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor,
+{LinearLayout, orientation=0, padding="10dp", backgroundColor="#00695C", layout_width=-1, gravity="center_vertical",
+{Button, text="< More", contentDescription="Back to More menu", onClick=function() safeRun("backMoreListen", showMore) end},
+{TextView, text="Listening Library", textSize="17sp", typeface=Typeface.DEFAULT_BOLD, layout_marginLeft="10dp", textColor=-1, contentDescription="Listening Library, 21 categories"}
+},
+{TextView, text="Seerat, Sahaba stories, kids stories, Hamd, Manqabat, Ramzan and Karbala bayanat, women bayanat, Islamic quiz, Friday khutba, Qawwali, Sufi kalam, Azaan, Ruqyah and live Tilawat radio. Keep internet on the first time.", textSize="12sp", textColor=textColor, padding="10dp"},
+{ScrollView, layout_width=-1, layout_height=0, layout_weight=1,
+{LinearLayout, id="listenBox", orientation=1, layout_width=-1, layout_height=-2}
+}
+})
+M.applyWallpaper(mainLayout, bgColor)
+local lastTitle = prefs.getString("listeningLastTitle", "")
+if lastTitle ~= "" then
+V25.uiRow(listenBox, "Continue Listening: " .. lastTitle, "Tap to continue where you left", function()
+local lastId = prefs.getString("listeningLastId", "")
+local all = V27.allTracks()
+for i, t in ipairs(all) do
+if t.cacheKey == lastId then
+duaListOverride = all
+V25.duaBackFn = showListeningLibrary
+V27.resumePosMs = prefs.getInt("listeningLastPosMs", 0)
+showDuaPlayer(i)
+return
+end
+end
+Toast.makeText(activity, "Continue track not found yet. Turn internet on and open again.", 1).show()
+end)
+end
+V25.uiRow(listenBox, "My Favourites", "Your favourite naat, bayan and listening tracks", function()
+local favs = V27.favSet()
+local tracks = {}
+for _, t in ipairs(V27.allTracks()) do if favs[t.cacheKey] then tracks[#tracks + 1] = t end end
+showListeningTracks("My Favourites", tracks, showListeningLibrary)
+end)
+V25.uiRow(listenBox, V27.sleepLabel(), "Tap to change sleep timer. Playback will pause automatically.", function()
+V27.cycleSleepTimer()
+showListeningLibrary()
+end)
+for _, c in ipairs(V27.cats) do
+local slug, label = c[1], c[2]
+local data = V27.loadCat(slug)
+local countTxt = data and (tostring(#data.tracks) .. " tracks. Tap to open") or "Downloading. Keep internet on and open again after a short time"
+V25.uiRow(listenBox, label, countTxt, function()
+local d2 = V27.loadCat(slug)
+if not d2 then
+pcall(function() V25.refreshDataBackground() end)
+Toast.makeText(activity, "Data is downloading. Keep internet on and open again after a short time.", 1).show()
+return
+end
+showListeningTracks(d2.name or label, d2.tracks, showListeningLibrary)
+end)
+end
+end)
+if not ok then showErrorDialog("Listening Library error", err) end
+end
 function showMore()
 screen = "more"
 local bgColor, textColor = M.getThemeColors()
@@ -2877,8 +3055,11 @@ showHadithScreen=function() showHadithScreen() end, showIsrarTafseerScreen=funct
 showNawawiScreen=function() showNawawiScreen() end, showAzan=function() showAzan() end,
 showKalimaImanScreen=function() showKalimaImanScreen() end, showUrduBooks=function() showUrduBooks() end,
 showNaats=function() showBookCatScreen("naat") end, showBayanat=function() showBookCatScreen("bayan") end,
-showAdvancedSearch=function() showAdvancedSearch() end, showSettings=function() showSettings() end,
+showAdvancedSearch=function() showAdvancedSearch() end, showSettings=function() showSettings() end, showListeningLibrary=function() showListeningLibrary() end,
 }
+local _hasListening = false
+for _, _it in ipairs(_menu) do if _it.action == "showListeningLibrary" then _hasListening = true end end
+if not _hasListening then table.insert(_menu, 1, {label="Listening Library - Seerat, Hamd, Qawwali, Live Radio", action="showListeningLibrary", textSize="16sp", color="#00695C", description="Listening Library, 21 categories"}) end
 local _children = {{TextView, text="More", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, layout_marginBottom="20dp", textColor=appColorStr}}
 for _, _it in ipairs(_menu) do
 local _act = _actions[_it.action]
@@ -3164,13 +3345,23 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2.6
+local infoText = [[QURAN MAJEED v3.2.7
 
-WHAT'S NEW IN v3.2.6:
-- Fast open fix: Home screen sab se pehle khulti hai.
-  Prayer times, reciters, data files aur permission
-  ka kaam Home khulne ke baad ahista ahista hota hai,
-  is liye tool 20-30 second nahi rukega.
+WHAT'S NEW IN v3.2.7:
+- Listening Library in the More menu: 21 categories,
+  973 tracks. Live Tilawat Radio Makkah and Madinah,
+  Seerat, Sahaba Stories, Kids Stories, Durood and
+  Azkar, More Tafseer, Hamd, Manqabat, Ramzan and
+  Karbala Bayanat, Women Bayanat, Islamic Quiz,
+  Daily Dua, Friday Khutba, Qawwali, Sufi Kalam,
+  Islamic Songs for Kids, Azaan Collection, Special
+  Surahs, Ruqyah and Istikhara Dua.
+- My Favourites and Continue Listening for
+  listening tracks.
+- Sleep Timer fixed: playback pauses automatically.
+- Download listening tracks for offline play.
+  Live radio plays online only.
+- Fast open kept: Home opens first.
 
 WHAT WAS NEW IN v3.2.4:
 * Naats: kul 55 collections, 5,254 naats
@@ -3224,7 +3415,7 @@ Word-by-Word tilawat, mukhtalif qari aur tarjume, Hadith,
 daily duas, azan aur namaz times, digital tasbeeh,
 bookmarks, offline download aur search shamil hain.
 
-Quran Majeed - Version 3.2.6
+Quran Majeed - Version 3.2.7
 Developed by All Technology Update]]
 pcall(function() infoText = infoText .. "\n\nLast open: Home screen " .. prefs.getString("lastStartupHomeMs", "?") .. " ms mein khuli." end)
 activity.setContentView(loadlayout{
@@ -3242,7 +3433,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.2.6 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2.7 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -3279,7 +3470,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.6 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.7 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
@@ -4717,7 +4908,7 @@ if advCount then
 if n == 0 then advCount.setText("Kuch nahi mila: " .. tostring(q)) else advCount.setText(tostring(n) .. " nataij mil gaye (tap karein)") end
 end
 end
--- v3.2.6: saare background kaam Home khulne ke BAAD, alag alag waqt
+-- v3.2.7: saare background kaam Home khulne ke BAAD, alag alag waqt
 -- par, ek ek karke. Koi network/alarm/permission kaam open ko nahi rokega.
 local function deferStartupJobs()
 handler.postDelayed(function() pcall(ensureQuranDirs) end, 3000)

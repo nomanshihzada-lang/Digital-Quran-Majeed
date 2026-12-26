@@ -1,0 +1,8 @@
+-- Quran Majeed v3.2.7 listening category: Tilawat Radio - Live Makkah and Madinah. Returns a Lua table.
+return {
+id="tilawat-radio", name="Tilawat Radio - Live Makkah and Madinah", tracks={
+{title="Live Makkah - Awwab Quran Radio Makkah", audio="https://awwabradio.com/makkah", cacheKey="listen_tilawat-radio_1"},
+{title="Live Makkah Classic - Awwab Zaman Makkah", audio="https://awwabradio.com/makkah-z", cacheKey="listen_tilawat-radio_2"},
+{title="Live Madinah - Awwab Quran Radio Madinah", audio="https://awwabradio.com/madinah", cacheKey="listen_tilawat-radio_3"},
+{title="Live Cairo - Awwab Quran Radio Cairo", audio="https://awwabradio.com/cairo", cacheKey="listen_tilawat-radio_4"},
+}}

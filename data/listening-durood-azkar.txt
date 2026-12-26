@@ -1,0 +1,9 @@
+-- Quran Majeed v3.2.7 listening category: Durood and Azkar Audio. Returns a Lua table.
+return {
+id="durood-azkar", name="Durood and Azkar Audio", tracks={
+{title="Durood Sharif", audio="https://archive.org/download/DuroodSharif/Durood%20Sharif.mp3", cacheKey="listen_durood-azkar_1"},
+{title="rec0128-164126", audio="https://archive.org/download/DuroodTaj/rec0128-164126.mp3", cacheKey="listen_durood-azkar_2"},
+{title="Morning Evening Azkar Mishary Bin Rashed Al Afasi", audio="https://archive.org/download/morning-evening-azkar-mishary-bin-rashed-al-afasi/Morning%20Evening%20Azkar%20Mishary%20Bin%20Rashed%20Al%20Afasi.mp3", cacheKey="listen_durood-azkar_3"},
+{title="CD 1", audio="https://archive.org/download/HisnulMuslimAudio/CD%201.mp3", cacheKey="listen_durood-azkar_4"},
+{title="CD 2", audio="https://archive.org/download/HisnulMuslimAudio/CD%202.mp3", cacheKey="listen_durood-azkar_5"},
+}}

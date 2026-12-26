@@ -1,0 +1,16 @@
+-- Quran Majeed v3.2.7 listening category: Special Surahs - Yaseen, Kahf, Mulk. Returns a Lua table.
+return {
+id="special-surahs", name="Special Surahs - Yaseen, Kahf, Mulk", tracks={
+{title="Surah Yaseen - Mishary Alafasy", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/36.mp3", cacheKey="listen_special-surahs_1"},
+{title="Surah Yaseen - Abdul Basit", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.abdulbasitmurattal/36.mp3", cacheKey="listen_special-surahs_2"},
+{title="Surah Yaseen - Maher Al Muaiqly", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.mahermuaiqly/36.mp3", cacheKey="listen_special-surahs_3"},
+{title="Surah Yaseen - Saad Al Ghamdi", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.saoodshuraym/36.mp3", cacheKey="listen_special-surahs_4"},
+{title="Surah Al-Kahf - Mishary Alafasy", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/18.mp3", cacheKey="listen_special-surahs_5"},
+{title="Surah Al-Kahf - Abdul Basit", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.abdulbasitmurattal/18.mp3", cacheKey="listen_special-surahs_6"},
+{title="Surah Al-Kahf - Maher Al Muaiqly", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.mahermuaiqly/18.mp3", cacheKey="listen_special-surahs_7"},
+{title="Surah Al-Kahf - Saad Al Ghamdi", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.saoodshuraym/18.mp3", cacheKey="listen_special-surahs_8"},
+{title="Surah Al-Mulk - Mishary Alafasy", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/67.mp3", cacheKey="listen_special-surahs_9"},
+{title="Surah Al-Mulk - Abdul Basit", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.abdulbasitmurattal/67.mp3", cacheKey="listen_special-surahs_10"},
+{title="Surah Al-Mulk - Maher Al Muaiqly", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.mahermuaiqly/67.mp3", cacheKey="listen_special-surahs_11"},
+{title="Surah Al-Mulk - Saad Al Ghamdi", audio="https://cdn.islamic.network/quran/audio-surah/128/ar.saoodshuraym/67.mp3", cacheKey="listen_special-surahs_12"},
+}}

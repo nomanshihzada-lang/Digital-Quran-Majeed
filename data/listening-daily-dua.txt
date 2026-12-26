@@ -1,0 +1,7 @@
+-- Quran Majeed v3.2.7 listening category: Daily Dua Audio - Hisnul Muslim. Returns a Lua table.
+return {
+id="daily-dua", name="Daily Dua Audio - Hisnul Muslim", tracks={
+{title="CD 1", audio="https://archive.org/download/HisnulMuslimAudio/CD%201.mp3", cacheKey="listen_daily-dua_1"},
+{title="CD 2", audio="https://archive.org/download/HisnulMuslimAudio/CD%202.mp3", cacheKey="listen_daily-dua_2"},
+{title="Morning Evening Azkar Mishary Bin Rashed Al Afasi", audio="https://archive.org/download/morning-evening-azkar-mishary-bin-rashed-al-afasi/Morning%20Evening%20Azkar%20Mishary%20Bin%20Rashed%20Al%20Afasi.mp3", cacheKey="listen_daily-dua_3"},
+}}

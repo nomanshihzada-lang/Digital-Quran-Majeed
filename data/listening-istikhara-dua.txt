@@ -1,0 +1,6 @@
+-- Quran Majeed v3.2.7 listening category: Istikhara Dua Audio. Returns a Lua table.
+return {
+id="istikhara-dua", name="Istikhara Dua Audio", tracks={
+{title="dua istikhara arabic audio istikhara dua download mp3", audio="https://archive.org/download/dua.istikhara.arabic.download.mp3/dua%20istikhara%20arabic%20audio%20istikhara%20dua%20download%20mp3.mp3", cacheKey="listen_istikhara-dua_1"},
+{title="NamaazeIstikharaKaTarikhaAurUsmePedhiJaaneWaliDua", audio="https://archive.org/download/NamaazeIstikharaKaTarikhaAurUsmePedhiJaaneWaliDua/NamaazeIstikharaKaTarikhaAurUsmePedhiJaaneWaliDua.mp3", cacheKey="listen_istikhara-dua_2"},
+}}

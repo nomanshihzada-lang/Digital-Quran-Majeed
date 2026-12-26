@@ -1,6 +1,7 @@
 -- Quran Majeed data: tool/menu items (More menu, bottom tabs, More sub-tabs). Action keys are mapped to screens in Update.lua. Returns a Lua table.
 local T = {}
 T.moreMenu = {
+{label="Listening Library - Seerat, Hamd, Qawwali, Live Radio", action="showListeningLibrary", textSize="16sp", color="#00695C", description="Listening Library, 21 categories"},
 {label="30 Para", action="showPara", textSize="18sp", color="#2E7D32", description=""},
 {label="Digital Tasbeeh", action="showTasbeeh", textSize="18sp", color="#00796B", description=""},
 {label="Bookmarks", action="showBookmarksScreen", textSize="18sp", color="#E91E63", description=""},
