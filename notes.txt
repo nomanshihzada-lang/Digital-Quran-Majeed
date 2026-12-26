@@ -1,24 +1,25 @@
 Assalamu Alaikum!
 
-Quran Majeed version 3.2.8 is here.
+Quran Majeed version 3.2.9 is here.
 
-FIX: The tool now opens even if a data file is missing or damaged on the phone. It repairs the data quietly in the background. Keep internet on the first time.
+FIX: Listening Library no longer hangs the phone. The 21 categories now open instantly, and each category loads only when you tap it. Track lists also build in small parts, so the tool stays responsive.
+FIX: The tool now opens even if a data file is missing or damaged on the phone. Keep internet on the first time.
 
-NEW: LISTENING LIBRARY (More menu)
+LISTENING LIBRARY (More menu)
 21 listening categories, 973 tracks in total:
 Live Tilawat Radio Makkah and Madinah (4 stations), Seerat (29), Sahaba Stories (21), Kids Stories (20), Durood and Azkar (5), More Tafseer - Tafsir Ibn Kathir Urdu (115), Hamd (120), Manqabat (36), Ramzan Bayanat (31), Muharram and Karbala Bayanat (20), Women Bayanat (150), Islamic Quiz - Zehni Azmaish (158), Daily Dua (3), Friday Khutba (3), Qawwali (32), Sufi Kalam (27), Islamic Songs for Kids (73), Azaan Collection (90), Special Surahs Yaseen, Al-Kahf and Al-Mulk (12), Ruqyah (22) and Istikhara Dua (2).
 
-NEW FEATURES:
+FEATURES:
 1. My Favourites - save favourite listening tracks.
 2. Continue Listening - continue where you left.
-3. Sleep Timer fixed - playback pauses automatically after 15, 30, 45 or 60 minutes.
+3. Sleep Timer - playback pauses automatically after 15, 30, 45 or 60 minutes.
 4. Download for offline listening. Live radio plays online only.
 5. Fast open kept: Home opens first.
 
-IMPORTANT: Keep internet on the first time after updating. New category files download once and save on your phone.
+IMPORTANT: Keep internet on the first time after updating. Category files download once, only when needed, and save on your phone.
 
 Naats 5,254, Bayanat 3,678, Audio Books 222 and Sahih al-Bukhari 7,563 hadith are still included.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.8
+Quran Majeed - Version 3.2.9
 Developed by All Technology Update
