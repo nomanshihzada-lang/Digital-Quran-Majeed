@@ -20,7 +20,7 @@ import "android.text.TextWatcher"
 import "android.speech.RecognizerIntent"
 import "java.util.Calendar"
 import "java.util.TimeZone"
--- v3.2.7 HOME-FIRST STARTUP: pehle loading/Home screen dikhao, phir
+-- v3.2.8 HOME-FIRST STARTUP: pehle loading/Home screen dikhao, phir
 -- baaki saara setup handler ke zariye chalao. Pehle poori 248KB file
 -- execute hoti thi, phir aakhir mein Home banta tha, aur saath prayer/
 -- reciters/whats-new/data-refresh network threads Lua lock pakad kar
@@ -33,7 +33,7 @@ _v326Handler = Handler(Looper.getMainLooper())
 pcall(function() _v326T0 = luajava.bindClass("java.lang.System").currentTimeMillis() end)
 activity.setContentView(loadlayout{
 LinearLayout, orientation=1, layout_width=-1, layout_height=-1, gravity="center", padding="24dp", backgroundColor="#FFFFFF",
-{TextView, text="Quran Majeed v3.2.7", textSize="26sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", textColor="#1B5E20", contentDescription="Quran Majeed, version 3.2.7"},
+{TextView, text="Quran Majeed v3.2.8", textSize="26sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", textColor="#1B5E20", contentDescription="Quran Majeed, version 3.2.8"},
 {TextView, text="Loading, please wait", textSize="16sp", gravity="center", layout_marginTop="12dp", textColor="#000000", contentDescription="Loading, please wait"}
 })
 end)
@@ -124,7 +124,7 @@ if f then local txt = f:read("*a") f:close() result = tryLoad(txt) end
 end)
 if result ~= nil then V25._dataStale = true end
 end
--- v3.2.5/3.2.7 speed fix: cache miss par main thread par synchronous network
+-- v3.2.5/3.2.8 speed fix: cache miss par main thread par synchronous network
 -- download NAHI hoga. Pehle har missing file par 8-15 second tak tool
 -- ruka rehta tha, yahi open-time lag ki sab se bari wajah thi. Ab list
 -- khaali wapas aati hai aur ek hi background thread (refreshDataBackground)
@@ -153,10 +153,16 @@ V25._refreshStarted = true
 pcall(function()
 Thread(Runnable{run=function()
 pcall(function() Thread.currentThread():setPriority(Thread.MIN_PRIORITY) end)
-local names = {"listening-tilawat-radio.txt","listening-seerat.txt","listening-sahaba-stories.txt","listening-kids-stories.txt","listening-durood-azkar.txt","listening-tafseer-more.txt","listening-hamd.txt","listening-manqabat.txt","listening-ramzan-bayanat.txt","listening-muharram-karbala.txt","listening-women-bayanat.txt","listening-islamic-quiz.txt","listening-daily-dua.txt","listening-friday-khutba.txt","listening-qawwali.txt","listening-sufi-kalam.txt","listening-kids-songs.txt","listening-azaan.txt","listening-special-surahs.txt","listening-ruqyah.txt","listening-istikhara-dua.txt","reciters.txt","reciters-surah.txt","surahs-paras.txt","translations.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","tools.txt","books.txt","naats.txt","bayanat.txt"}
+local names = {"surahs-paras.txt","reciters.txt","reciters-surah.txt","tools.txt","names-ayahs.txt","duas.txt","hadith.txt","israr-tafseer.txt","translations.txt","books.txt","naats.txt","bayanat.txt","listening-tilawat-radio.txt","listening-seerat.txt","listening-sahaba-stories.txt","listening-kids-stories.txt","listening-durood-azkar.txt","listening-tafseer-more.txt","listening-hamd.txt","listening-manqabat.txt","listening-ramzan-bayanat.txt","listening-muharram-karbala.txt","listening-women-bayanat.txt","listening-islamic-quiz.txt","listening-daily-dua.txt","listening-friday-khutba.txt","listening-qawwali.txt","listening-sufi-kalam.txt","listening-kids-songs.txt","listening-azaan.txt","listening-special-surahs.txt","listening-ruqyah.txt","listening-istikhara-dua.txt"}
 for _, n in ipairs(names) do
 local cachePath = V25.dataCacheDir .. n
-if not File(cachePath).exists() then
+local _need = not File(cachePath).exists()
+if not _need then
+local _okc = false
+pcall(function() local _f = io.open(cachePath, "r") if _f then local _t = _f:read("*a") _f:close() local _fn = (loadstring or load)(_t or "") if _fn then local _o, _r = pcall(_fn) _okc = _o and (type(_r) == "table" or type(_r) == "function") end end end)
+if not _okc then _need = true end
+end
+if _need then
 pcall(function()
 local conn = URL(V25.DATA_BASE .. n).openConnection()
 conn.setConnectTimeout(5000) conn.setReadTimeout(10000)
@@ -165,7 +171,9 @@ local parts = {} local line = reader.readLine()
 while line ~= nil do parts[#parts + 1] = line line = reader.readLine() end
 reader.close()
 local txt = table.concat(parts, "\n")
-if txt ~= "" then
+local _valid = false
+pcall(function() local _fn = (loadstring or load)(txt) if _fn then local _o, _r = pcall(_fn) _valid = _o and (type(_r) == "table" or type(_r) == "function") end end)
+if txt ~= "" and _valid then
 local tmpPath = cachePath .. ".bg.tmp"
 local f = io.open(tmpPath, "w")
 if f then f:write(txt) f:close() File(tmpPath).renameTo(File(cachePath)) end
@@ -192,7 +200,8 @@ pcall(function()
 local s = prefs.getFloat("playbackSpeed", 1.0)
 if s and s > 0 then PS.speed = s end
 end)
-sleepTimerMinutes = prefs.getInt("sleepTimerMinutes", 0)
+pcall(function() sleepTimerMinutes = prefs.getInt("sleepTimerMinutes", 0) end)
+if type(sleepTimerMinutes) ~= "number" then sleepTimerMinutes = 0 end
 local completedSurahsStr = prefs.getString("completedSurahs", "")
 local completedSurahs = {}
 if completedSurahsStr ~= "" then for s in string.gmatch(completedSurahsStr, "([^,]+)") do completedSurahs[tonumber(s)] = true end end
@@ -625,7 +634,7 @@ local surahNames = _surahData.surahNames or _recData.surahNames or {}
 local paraSurahStart = _surahData.paraSurahStart or {}
 local paraFirstAyah = _surahData.paraFirstAyah or {}
 local surahAyahCounts = _surahData.surahAyahCounts or {}
--- v3.2.7: translations.txt (92KB) Home ke liye zaroori nahi, is liye
+-- v3.2.8: translations.txt (92KB) Home ke liye zaroori nahi, is liye
 -- startup par load/parse nahi hota. Pehli dafa jab tarjuma/player/
 -- settings khulega tab ensureTranslations() load karega.
 local _transData = nil
@@ -874,7 +883,7 @@ end, 40)
 end}).start()
 end
 local paraNames = {}
-for i=1,30 do paraNames[i] = "Para " .. i .. " (" .. surahNames[paraSurahStart[i]] .. " se)" end
+for i=1,30 do local _ps = paraSurahStart[i] local _sn = _ps and surahNames[_ps] paraNames[i] = _sn and ("Para " .. i .. " (" .. _sn .. " se)") or ("Para " .. i) end
 local wazaifCategories = {"General Zikr", "Morning Azkar", "Evening Azkar", "Protection", "Durood Shareef"}
 local wazaifLabels = { "Bismillah", "SubhanAllah", "Alhamdulillah", "Allahu Akbar", "La Ilaha Illallah", "Astaghfirullah", "SubhanAllahi Wa Bihamdihi", "Hasbunallahu Wa Ni'mal Wakeel", "La Hawla Wa La Quwwata", "Ayatul Kursi", "Durood-e-Ibrahimi" }
 local wazaifArabicText = { "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ", "سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ", "لَا إِلَٰهَ إِلَّا اللَّهُ", "أَسْتَغْفِرُ اللَّهَ", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", "حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ", "لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ", "اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ", "اللَّهُمَّ صَلِّ عَلَى مُحَمَّدٍ وَعَلَى آلِ مُحَمَّدٍ" }
@@ -895,6 +904,7 @@ if surahNames[i] then table.insert(spotlightList, {kind="surah", data=surahNames
 end
 end
 M.pickSpotlight = function()
+if not spotlightList or #spotlightList == 0 then return {kind="surah", data="Al-Fatiha"} end
 local idx = prefs.getInt("spotlightIndex", 0)
 local item = spotlightList[(idx % #spotlightList) + 1]
 prefs.edit().putInt("spotlightIndex", idx + 1).apply()
@@ -988,7 +998,7 @@ if not ayahText or ayahText == "" then
 Toast.makeText(activity, "Ayat text abhi load nahi hui, thoda intezar karein.", 0).show()
 return
 end
-local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.7"
+local shareText = ayahText .. "\n\n(" .. tostring(refText or "") .. ")\nQuran Majeed v3.2.8"
 local ok = pcall(function()
 local i = Intent(Intent.ACTION_SEND)
 i.setType("text/plain")
@@ -1055,10 +1065,12 @@ V32.surahNamesUrdu = _surahData.surahNamesUrdu or {}
 pcall(function() V32.applyFavouriteReciter() end)
 
 -- ===== What's New dialog: update ke baad pehli dafa notes.txt dikhao =====
-V32.currentVersion = "3.2.7"
+V32.currentVersion = "3.2.8"
 V32.whatsNewFallback = [[Assalamu Alaikum!
 
-Quran Majeed version 3.2.7 is here.
+Quran Majeed version 3.2.8 is here.
+
+FIX: The tool now opens even if a data file is missing or damaged on the phone. It repairs the data quietly in the background. Keep internet on the first time.
 
 NEW: LISTENING LIBRARY (More menu)
 21 listening categories, 973 tracks in total:
@@ -1076,7 +1088,7 @@ IMPORTANT: Keep internet on the first time after updating. The new category file
 Naats 5,254, Bayanat 3,678, Audio Books 222 and Sahih al-Bukhari 7,563 hadith are still included.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.7
+Quran Majeed - Version 3.2.8
 Developed by All Technology Update]]
 V32.shouldShowWhatsNew = function(lastSeen, current)
 return tostring(lastSeen or "") ~= tostring(current or V32.currentVersion)
@@ -1099,7 +1111,7 @@ V32.checkWhatsNew = function()
 local lastSeen = ""
 pcall(function() lastSeen = prefs.getString("lastSeenVersion", "") end)
 if not V32.shouldShowWhatsNew(lastSeen, V32.currentVersion) then return end
--- v3.2.7: notes.txt network se nahi mangwaya jata (woh thread Lua lock
+-- v3.2.8: notes.txt network se nahi mangwaya jata (woh thread Lua lock
 -- pakad kar UI rokta tha). Built-in fallback hi dikhaya jata hai.
 handler.postDelayed(function() V32.showWhatsNewDialog(V32.whatsNewFallback) end, 1500)
 end
@@ -1549,7 +1561,7 @@ local _batt = M.currentBatteryPercent()
 local _countdown = V32.countdownText()
 activity.setContentView(loadlayout{
 LinearLayout, id="mainLayout", orientation=1, layout_width=-1, layout_height=-1, backgroundColor=bgColor, focusable=true, focusableInTouchMode=true,
-{TextView, text="Quran Majeed v3.2.7", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.7"},
+{TextView, text="Quran Majeed v3.2.8", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", padding="10dp", textColor=appColorStr, contentDescription="Quran Majeed, version 3.2.8"},
 {LinearLayout, orientation=0, layout_width=-1, padding="10dp", gravity="center_vertical",
 {EditText, id="etHomeSearch", hint="Search Surah, Reciter, Dua (Arabic/Urdu/English)...", layout_weight=1, singleLine=true, textColor=textColor, hintTextColor="#888888", contentDescription="Search Quran, duas and translations"},
 {Button, id="btnHomeSearch", text="Search", textSize="12sp", layout_marginLeft="4dp", backgroundColor=appColorStr, textColor=-1, contentDescription="Search"},
@@ -3345,9 +3357,11 @@ end
 function showAbout()
 screen = "about"
 local bgColor, textColor = M.getThemeColors()
-local infoText = [[QURAN MAJEED v3.2.7
+local infoText = [[QURAN MAJEED v3.2.8
 
-WHAT'S NEW IN v3.2.7:
+WHAT'S NEW IN v3.2.8:
+- Open fix: the tool opens even if a data file is
+  missing or damaged, and repairs it in background.
 - Listening Library in the More menu: 21 categories,
   973 tracks. Live Tilawat Radio Makkah and Madinah,
   Seerat, Sahaba Stories, Kids Stories, Durood and
@@ -3415,7 +3429,7 @@ Word-by-Word tilawat, mukhtalif qari aur tarjume, Hadith,
 daily duas, azan aur namaz times, digital tasbeeh,
 bookmarks, offline download aur search shamil hain.
 
-Quran Majeed - Version 3.2.7
+Quran Majeed - Version 3.2.8
 Developed by All Technology Update]]
 pcall(function() infoText = infoText .. "\n\nLast open: Home screen " .. prefs.getString("lastStartupHomeMs", "?") .. " ms mein khuli." end)
 activity.setContentView(loadlayout{
@@ -3433,7 +3447,7 @@ function playPrevSurah() if currentIndex > 1 then currentIndex = currentIndex - 
 function V25.buildErrorReport(title, errText)
 local function g(f) local ok, v = pcall(f) if ok and v ~= nil then return tostring(v) end return "?" end
 local lines = {}
-table.insert(lines, "Quran Majeed v3.2.7 - ERROR REPORT")
+table.insert(lines, "Quran Majeed v3.2.8 - ERROR REPORT")
 table.insert(lines, "Time     : " .. g(function() return os.date("%Y-%m-%d %H:%M:%S") end))
 table.insert(lines, "Screen   : " .. tostring(screen))
 table.insert(lines, "Where    : " .. tostring(title or "Unknown"))
@@ -3470,7 +3484,7 @@ AlertDialog.Builder(activity)
 pcall(function()
 local shareIntent = Intent(Intent.ACTION_SEND)
 shareIntent.setType("text/plain")
-shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.7 error report")
+shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Quran Majeed v3.2.8 error report")
 shareIntent.putExtra(Intent.EXTRA_TEXT, msg)
 activity.startActivity(Intent.createChooser(shareIntent, "Error bhejein (WhatsApp / Email)"))
 end)
@@ -4908,7 +4922,7 @@ if advCount then
 if n == 0 then advCount.setText("Kuch nahi mila: " .. tostring(q)) else advCount.setText(tostring(n) .. " nataij mil gaye (tap karein)") end
 end
 end
--- v3.2.7: saare background kaam Home khulne ke BAAD, alag alag waqt
+-- v3.2.8: saare background kaam Home khulne ke BAAD, alag alag waqt
 -- par, ek ek karke. Koi network/alarm/permission kaam open ko nahi rokega.
 local function deferStartupJobs()
 handler.postDelayed(function() pcall(ensureQuranDirs) end, 3000)
@@ -4932,8 +4946,21 @@ end)
 pcall(function() V32.checkWhatsNew() end)
 deferStartupJobs()
 end
+local function _v328Start()
+local _ok, _err = pcall(V25_mainInit)
+if not _ok then
+pcall(function()
+activity.setContentView(loadlayout{
+LinearLayout, orientation=1, layout_width=-1, layout_height=-1, gravity="center", padding="24dp", backgroundColor="#FFFFFF",
+{TextView, text="Quran Majeed v3.2.8", textSize="24sp", typeface=Typeface.DEFAULT_BOLD, gravity="center", textColor="#1B5E20", contentDescription="Quran Majeed, version 3.2.8"},
+{TextView, text="Sorry, the tool could not open. Please turn internet on, close the tool and open it again. If it still does not open, send this error to the developer.", textSize="16sp", gravity="center", layout_marginTop="12dp", textColor="#000000"},
+{TextView, text=tostring(_err), textSize="13sp", gravity="center", layout_marginTop="12dp", textColor="#B71C1C"}
+})
+end)
+end
+end
 if _v326Handler then
-_v326Handler.postDelayed(function() V25_mainInit() end, 60)
+_v326Handler.postDelayed(_v328Start, 60)
 else
-V25_mainInit()
+_v328Start()
 end

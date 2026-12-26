@@ -1,6 +1,8 @@
 Assalamu Alaikum!
 
-Quran Majeed version 3.2.7 is here.
+Quran Majeed version 3.2.8 is here.
+
+FIX: The tool now opens even if a data file is missing or damaged on the phone. It repairs the data quietly in the background. Keep internet on the first time.
 
 NEW: LISTENING LIBRARY (More menu)
 21 listening categories, 973 tracks in total:
@@ -18,5 +20,5 @@ IMPORTANT: Keep internet on the first time after updating. New category files do
 Naats 5,254, Bayanat 3,678, Audio Books 222 and Sahih al-Bukhari 7,563 hadith are still included.
 
 Jazakumullah Khairan
-Quran Majeed - Version 3.2.7
+Quran Majeed - Version 3.2.8
 Developed by All Technology Update
